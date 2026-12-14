@@ -3,7 +3,8 @@ import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, Observable, tap, throwError } from 'rxjs';
 import { environment } from 'src/environments/environment';
-import { IChangePassword, LoginResponse } from '../interfaces/auth';
+import { IChangePassword, LoginPayload } from '../interfaces/auth';
+import { ApiResponse } from '../interfaces/api-response.interface';
 import * as CryptoJS from 'crypto-js';
 
 @Injectable({
@@ -16,16 +17,19 @@ export class AuthService {
 
   constructor(private http: HttpClient, private router: Router) {}
 
-  login(usu_email: string, usu_password: string): Observable<LoginResponse> {
+  login(
+    usu_email: string,
+    usu_password: string
+  ): Observable<ApiResponse<LoginPayload>> {
     return this.http
-      .post<LoginResponse>(`${this.apiUrl}/login`, {
+      .post<ApiResponse<LoginPayload>>(`${this.apiUrl}/login`, {
         usu_email,
         usu_password,
       })
       .pipe(
         tap((response) => {
-          localStorage.setItem(this.tokenKey, response.token!);
-          this.encriptarUsuario(response.usuario);
+          localStorage.setItem(this.tokenKey, response.data.token);
+          this.encriptarUsuario(response.data.usuario);
         }),
         catchError((error) => {
           return throwError(() => error);
@@ -56,8 +60,13 @@ export class AuthService {
     return localStorage.getItem('token');
   }
 
-  changePassword(dto: IChangePassword): Observable<{ok: boolean, message: string, item?: any}>{
-    return this.http.post<{ok: boolean, message: string, item?: any}>(`${this.apiUrl}/change-password`, dto);
+  changePassword(
+    dto: IChangePassword
+  ): Observable<ApiResponse<{ usu_codigo: number }>> {
+    return this.http.post<ApiResponse<{ usu_codigo: number }>>(
+      `${this.apiUrl}/change-password`,
+      dto
+    );
   }
 
   async logout(): Promise<void> {

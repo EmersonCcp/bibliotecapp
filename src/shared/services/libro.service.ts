@@ -4,6 +4,10 @@ import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { environment } from 'src/environments/environment';
 import { ILibro } from '../interfaces/libro.interface';
+import {
+  ApiListResponse,
+  ApiResponse,
+} from '../interfaces/api-response.interface';
 
 @Injectable({
   providedIn: 'root',
@@ -24,31 +28,22 @@ export class LibroService {
     return headers;
   }
 
-  // Método para crear un nuevo prestador
-  create(
-    createPrestadorDto: any
-  ): Observable<{ ok: boolean; item: ILibro; message: string }> {
+  create(createPrestadorDto: any): Observable<ApiResponse<ILibro>> {
     const headers = this.createHeaders();
-    return this.http.post<{ ok: boolean; item: ILibro; message: string }>(
+    return this.http.post<ApiResponse<ILibro>>(
       `${this.baseUrl}`,
       createPrestadorDto,
       { headers }
     );
   }
 
-  // Método para obtener todos los prestadores con filtros, paginación y ordenamiento
   findWithFilters(
     limit: number = 10,
     page: number = 1,
     query: string = '',
     orderByField: string = 'libr_titulo',
     orderByDirection: 'ASC' | 'DESC' = 'ASC'
-  ): Observable<{
-    ok: boolean;
-    items: ILibro[];
-    total: number;
-    message: string;
-  }> {
+  ): Observable<ApiListResponse<ILibro>> {
     const headers = this.createHeaders();
     let params = new HttpParams()
       .set('limit', limit.toString())
@@ -57,55 +52,40 @@ export class LibroService {
       .set('orderByField', orderByField)
       .set('orderByDirection', orderByDirection);
 
-    return this.http.get<{
-      ok: boolean;
-      items: ILibro[];
-      total: number;
-      message: string;
-    }>(`${this.baseUrl}/search`, { headers, params });
+    return this.http.get<ApiListResponse<ILibro>>(`${this.baseUrl}/search`, {
+      headers,
+      params,
+    });
   }
 
-  // Método para obtener todos los prestadores
-  findAll(): Observable<{ ok: boolean; items: ILibro[]; message: string }> {
+  findAll(): Observable<ApiListResponse<ILibro>> {
     const headers = this.createHeaders();
-    return this.http.get<{ ok: boolean; items: ILibro[]; message: string }>(
-      this.baseUrl,
-      { headers }
-    );
+    return this.http.get<ApiListResponse<ILibro>>(this.baseUrl, { headers });
   }
 
-  // Método para obtener un prestador por su ID
-  findOne(
-    id: number
-  ): Observable<{ ok: boolean; item: ILibro; message: string }> {
+  findOne(id: number): Observable<ApiResponse<ILibro>> {
     const headers = this.createHeaders();
-    return this.http.get<{ ok: boolean; item: ILibro; message: string }>(
-      `${this.baseUrl}/${id}`,
-      { headers }
-    );
+    return this.http.get<ApiResponse<ILibro>>(`${this.baseUrl}/${id}`, {
+      headers,
+    });
   }
 
-  // Método para actualizar un prestador
   update(
     id: number,
     updatePrestadorDto: any
-  ): Observable<{ ok: boolean; item: ILibro; message: string }> {
+  ): Observable<ApiResponse<ILibro>> {
     const headers = this.createHeaders();
-    return this.http.put<{ ok: boolean; item: ILibro; message: string }>(
+    return this.http.put<ApiResponse<ILibro>>(
       `${this.baseUrl}/${id}`,
       updatePrestadorDto,
       { headers }
     );
   }
 
-  // Método para eliminar un prestador
-  remove(
-    id: number
-  ): Observable<{ ok: boolean; item: ILibro; message: string }> {
+  remove(id: number): Observable<ApiResponse<ILibro>> {
     const headers = this.createHeaders();
-    return this.http.delete<{ ok: boolean; item: ILibro; message: string }>(
-      `${this.baseUrl}/${id}`,
-      { headers }
-    );
+    return this.http.delete<ApiResponse<ILibro>>(`${this.baseUrl}/${id}`, {
+      headers,
+    });
   }
 }

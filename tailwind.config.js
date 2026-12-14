@@ -1,11 +1,135 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    "./src/**/*.{html,ts}",
-    "./node_modules/flowbite/**/*.js", // add this line
-  ],
+  content: ["./src/**/*.{html,ts}", "./node_modules/flowbite/**/*.js"],
+  darkMode: "class",
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        "light-primary": "#5E0C1D",
+        "light-on-primary": "#FFFFFF",
+        "light-primary-container": "#7C2432",
+        "light-on-primary-container": "#FFFFFF",
+        "light-secondary": "#4E6450",
+        "light-on-secondary": "#FFFFFF",
+        "light-secondary-container": "#D1E9D0",
+        "light-on-secondary-container": "#213524",
+        "light-tertiary": "#003621",
+        "light-on-tertiary": "#FFFFFF",
+        "light-tertiary-container": "#004F33",
+        "light-on-tertiary-container": "#BFFFDA",
+        "light-error": "#BA1A1A",
+        "light-on-error": "#FFFFFF",
+        "light-error-container": "#FFDAD6",
+        "light-on-error-container": "#93000A",
+        "light-background": "#FAF9F5",
+        "light-on-background": "#1B1C1A",
+        "light-surface": "#FAF9F5",
+        "light-surface-dim": "#DBDAD6",
+        "light-surface-bright": "#FAF9F5",
+        "light-surface-container-lowest": "#FFFFFF",
+        "light-surface-container-low": "#F5F4F0",
+        "light-surface-container": "#EFEEEA",
+        "light-surface-container-high": "#E9E8E4",
+        "light-surface-container-highest": "#E3E2DF",
+        "light-on-surface": "#1B1C1A",
+        "light-surface-variant": "#F8DCDD",
+        "light-on-surface-variant": "#554243",
+        "light-outline": "#887273",
+        "light-outline-variant": "#DBC0C1",
+        "light-inverse-surface": "#30312E",
+        "light-inverse-on-surface": "#F2F1ED",
+        "light-inverse-primary": "#FFB2B8",
+      },
+      borderRadius: {
+        sm: "4px",
+        DEFAULT: "8px",
+        md: "12px",
+        lg: "16px",
+        xl: "24px",
+        full: "9999px",
+      },
+      spacing: {
+        "gutter-xs": "4px",
+        "gutter-sm": "8px",
+        "gutter-md": "16px",
+        "gutter-lg": "24px",
+        "gutter-xl": "32px",
+        section: "48px",
+        "page-margin": "32px",
+      },
+      fontFamily: {
+        display: ['"Cormorant Garamond"', "sans-serif"],
+        headline: ['"Cormorant Garamond"', "sans-serif"],
+        title: ['"Lato"', "sans-serif"],
+        body: ['"Lato"', "sans-serif"],
+        label: ['"Lato"', "sans-serif"],
+        mono: ['"Source Code Pro"', "monospace"],
+      },
+      fontSize: {
+        "display-lg": [
+          "40px",
+          { lineHeight: "46px", letterSpacing: "-0.5px", fontWeight: "700" },
+        ],
+        "display-lg-mobile": [
+          "28px",
+          { lineHeight: "34px", letterSpacing: "-0.25px", fontWeight: "700" },
+        ],
+        "headline-lg": [
+          "30px",
+          { lineHeight: "36px", letterSpacing: "-0.25px", fontWeight: "700" },
+        ],
+        "headline-md": [
+          "24px",
+          { lineHeight: "30px", letterSpacing: "0px", fontWeight: "600" },
+        ],
+        "title-lg": [
+          "18px",
+          { lineHeight: "24px", letterSpacing: "0px", fontWeight: "700" },
+        ],
+        "title-md": [
+          "15px",
+          { lineHeight: "21px", letterSpacing: "0px", fontWeight: "700" },
+        ],
+        "body-lg": [
+          "16px",
+          { lineHeight: "24px", letterSpacing: "0px", fontWeight: "400" },
+        ],
+        "body-md": [
+          "14px",
+          { lineHeight: "21px", letterSpacing: "0px", fontWeight: "400" },
+        ],
+        "body-sm": [
+          "13px",
+          { lineHeight: "18px", letterSpacing: "0.1px", fontWeight: "400" },
+        ],
+        "label-lg": [
+          "14px",
+          { lineHeight: "20px", letterSpacing: "0.1px", fontWeight: "700" },
+        ],
+        "label-md": [
+          "12px",
+          { lineHeight: "16px", letterSpacing: "0.2px", fontWeight: "700" },
+        ],
+        "label-sm": [
+          "11px",
+          { lineHeight: "14px", letterSpacing: "0.3px", fontWeight: "700" },
+        ],
+        "mono-sm": [
+          "12px",
+          { lineHeight: "16px", letterSpacing: "0px", fontWeight: "500" },
+        ],
+      },
+      transitionDuration: {
+        "state-change": "150ms",
+        "surface-enter": "250ms",
+        "surface-exit": "150ms",
+      },
+      transitionTimingFunction: {
+        "state-change": "ease-out",
+        "surface-enter": "cubic-bezier(0.2, 0, 0, 1)",
+        "surface-exit": "cubic-bezier(0.3, 0, 1, 1)",
+      },
+    },
   },
   plugins: [require("flowbite/plugin")],
 };

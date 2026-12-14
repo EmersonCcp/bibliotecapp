@@ -1,59 +1,416 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { ILibro } from 'src/shared/interfaces/libro.interface';
 import { AlertService } from 'src/shared/services/alert.service';
 import { AuthService } from 'src/shared/services/auth.service';
-import { BookService } from 'src/shared/services/book.service';
 import { LibroService } from 'src/shared/services/libro.service';
+
+type NavTab = 'catalogo' | 'favoritos' | 'listas';
+type QuickFilter = 'all' | 'reading' | 'downloaded';
+
+interface BookUserState {
+  favorite: boolean;
+  reading: boolean;
+  downloaded: boolean;
+  lists: string[];
+}
+
+interface CategoryCount {
+  name: string;
+  count: number;
+}
 
 @Component({
   selector: 'app-books',
   templateUrl: './books.component.html',
   styleUrls: ['./books.component.css'],
 })
-export class BooksComponent {
-  totalBooks = 0;
+export class BooksComponent implements OnInit {
+  private readonly stateKey = 'biblioteca_user_state';
+
+  allLibros: ILibro[] = [];
+  categories: CategoryCount[] = [];
+  activeCategory = 'Todas';
+  activeNavTab: NavTab = 'catalogo';
+  activeQuickFilter: QuickFilter = 'all';
+  searchTerm = '';
+  page = 1;
+  limit = 10;
+  loading = false;
   admin = false;
+  categoriesExpanded = true;
+  drawerOpen = false;
+  selectedLibro: ILibro | null = null;
+  profileMenuOpen = false;
+  toastMessage = '';
+  toastVisible = false;
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  userState: Record<number, BookUserState> = {};
+  readonly listOptions = ['Quiero leer', 'Estudio semanal'];
 
   constructor(
     private router: Router,
-    private bookService: BookService,
     private authService: AuthService,
     private alertService: AlertService,
-    private librosService: LibroService
+    private librosService: LibroService,
   ) {
     const user = this.authService.desencriptarUsuario();
-    if (user && user.usu_codigo) {
-      this.admin = true;
-    }
+    this.admin = !!(user && user.usu_codigo);
+  }
 
+  ngOnInit(): void {
+    this.loadUserState();
     this.loadLibros();
   }
 
-  loadLibros() {
-    this.librosService.findWithFilters(1).subscribe((res) => {
-      if (res.ok) {
-        this.totalBooks = res.total;
-      }
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.drawerOpen) {
+      this.closeDrawer();
+    }
+    this.profileMenuOpen = false;
+  }
+
+  private loadUserState(): void {
+    try {
+      const raw = localStorage.getItem(this.stateKey);
+      this.userState = raw ? JSON.parse(raw) : {};
+    } catch {
+      this.userState = {};
+    }
+  }
+
+  private persistUserState(): void {
+    localStorage.setItem(this.stateKey, JSON.stringify(this.userState));
+  }
+
+  stateFor(id: number | undefined): BookUserState {
+    const key = id ?? 0;
+    if (!this.userState[key]) {
+      this.userState[key] = {
+        favorite: false,
+        reading: false,
+        downloaded: false,
+        lists: [],
+      };
+    }
+    return this.userState[key];
+  }
+
+  loadLibros(): void {
+    this.loading = true;
+    this.librosService.findAll().subscribe({
+      next: (res) => {
+        this.allLibros = res.data;
+        this.categories = this.buildCategories(res.data);
+        this.loading = false;
+      },
+      error: (error) => {
+        this.loading = false;
+        this.showToast(
+          error?.error?.error?.message ?? 'No se pudo cargar el catálogo',
+        );
+      },
     });
   }
 
-  goTo() {
+  private buildCategories(libros: ILibro[]): CategoryCount[] {
+    const counts = new Map<string, number>();
+    libros.forEach((libro) => {
+      const name = libro.libr_categoria || 'Sin categoría';
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    });
+    const sorted = Array.from(counts.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], 'es', { sensitivity: 'base' }))
+      .map(([name, count]) => ({ name, count }));
+    return [{ name: 'Todas', count: libros.length }, ...sorted];
+  }
+
+  get filteredLibros(): ILibro[] {
+    const q = this.searchTerm.trim().toLowerCase();
+    return this.allLibros.filter((libro) => {
+      const state = this.stateFor(libro.libr_codigo);
+      if (this.activeNavTab === 'favoritos' && !state.favorite) return false;
+      if (this.activeNavTab === 'listas' && state.lists.length === 0) return false;
+      if (
+        this.activeCategory !== 'Todas' &&
+        libro.libr_categoria !== this.activeCategory
+      ) {
+        return false;
+      }
+      if (this.activeQuickFilter === 'reading' && !state.reading) return false;
+      if (this.activeQuickFilter === 'downloaded' && !state.downloaded) {
+        return false;
+      }
+      if (q) {
+        return [libro.libr_titulo, libro.libr_autor, libro.libr_categoria].some(
+          (value) => (value ?? '').toLowerCase().includes(q),
+        );
+      }
+      return true;
+    });
+  }
+
+  get totalFiltered(): number {
+    return this.filteredLibros.length;
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalFiltered / this.limit));
+  }
+
+  get pages(): number[] {
+    return Array.from({ length: this.totalPages }, (_, index) => index + 1);
+  }
+
+  get pagedLibros(): ILibro[] {
+    const start = (this.page - 1) * this.limit;
+    return this.filteredLibros.slice(start, start + this.limit);
+  }
+
+  get showingRange(): string {
+    if (this.totalFiltered === 0) return '0';
+    const start = (this.page - 1) * this.limit + 1;
+    const end = Math.min(this.page * this.limit, this.totalFiltered);
+    return `${start}–${end}`;
+  }
+
+  get catalogHeading(): string {
+    if (this.activeNavTab === 'favoritos') return 'Mis Favoritos';
+    if (this.activeNavTab === 'listas') return 'Listas de Estudio';
+    if (this.activeCategory !== 'Todas') return this.activeCategory;
+    return 'Listado de Libros';
+  }
+
+  get catalogSubheading(): string {
+    if (this.activeNavTab === 'favoritos') {
+      return `${this.totalFiltered} libros guardados en favoritos`;
+    }
+    if (this.activeNavTab === 'listas') {
+      return `${this.totalFiltered} libros organizados en listas`;
+    }
+    if (this.activeCategory !== 'Todas') {
+      return `${this.totalFiltered} títulos mostrados en esta categoría`;
+    }
+    return `Mostrando ${this.showingRange} de ${this.totalFiltered} obras disponibles`;
+  }
+
+  get showPagination(): boolean {
+    return (
+      this.totalFiltered > 0 &&
+      this.activeNavTab === 'catalogo' &&
+      this.activeCategory === 'Todas' &&
+      this.searchTerm.trim() === '' &&
+      this.activeQuickFilter === 'all'
+    );
+  }
+
+  get favoritesCount(): number {
+    return this.allLibros.filter(
+      (libro) => this.stateFor(libro.libr_codigo).favorite,
+    ).length;
+  }
+
+  get listsCount(): number {
+    return this.allLibros.filter(
+      (libro) => this.stateFor(libro.libr_codigo).lists.length > 0,
+    ).length;
+  }
+
+  get userName(): string {
+    const user = this.authService.desencriptarUsuario();
+    return user?.usu_username ?? user?.usu_email ?? 'Usuario';
+  }
+
+  isFavorite(libro: ILibro): boolean {
+    return this.stateFor(libro.libr_codigo).favorite;
+  }
+
+  fillStyle(libro: ILibro): string {
+    return this.isFavorite(libro) ? "'FILL' 1" : "'FILL' 0";
+  }
+
+  isInList(libro: ILibro, listName: string): boolean {
+    return this.stateFor(libro.libr_codigo).lists.includes(listName);
+  }
+
+  setNavTab(tab: NavTab): void {
+    this.activeNavTab = tab;
+    this.page = 1;
+  }
+
+  setQuickFilter(filter: QuickFilter): void {
+    this.activeQuickFilter = filter;
+    this.page = 1;
+  }
+
+  setActiveCategory(category: string): void {
+    this.activeCategory = category;
+    this.page = 1;
+  }
+
+  onSearchChange(): void {
+    this.page = 1;
+  }
+
+  onSearchSubmit(event: Event): void {
+    event.preventDefault();
+    this.page = 1;
+  }
+
+  toggleCategories(): void {
+    this.categoriesExpanded = !this.categoriesExpanded;
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.page) return;
+    this.page = page;
+  }
+
+  resetFilters(): void {
+    this.activeCategory = 'Todas';
+    this.activeNavTab = 'catalogo';
+    this.activeQuickFilter = 'all';
+    this.searchTerm = '';
+    this.page = 1;
+  }
+
+  openDrawer(libro: ILibro, event?: Event): void {
+    event?.stopPropagation();
+    this.selectedLibro = libro;
+    this.drawerOpen = true;
+  }
+
+  closeDrawer(): void {
+    this.drawerOpen = false;
+  }
+
+  toggleFavorite(libro: ILibro, event?: Event): void {
+    event?.stopPropagation();
+    const state = this.stateFor(libro.libr_codigo);
+    state.favorite = !state.favorite;
+    this.persistUserState();
+    this.showToast(
+      state.favorite
+        ? `"${libro.libr_titulo}" guardado en Favoritos`
+        : `"${libro.libr_titulo}" quitado de Favoritos`,
+    );
+  }
+
+  toggleList(libro: ILibro, listName: string): void {
+    const state = this.stateFor(libro.libr_codigo);
+    if (state.lists.includes(listName)) {
+      state.lists = state.lists.filter((item) => item !== listName);
+      this.showToast(`Quitado de "${listName}"`);
+    } else {
+      state.lists = [...state.lists, listName];
+      this.showToast(`Añadido a "${listName}"`);
+    }
+    this.persistUserState();
+  }
+
+  readOnline(libro: ILibro): void {
+    if (!libro.libr_urlFile) {
+      this.showToast('Este libro no tiene archivo disponible');
+      return;
+    }
+
+    const { selected, ...payload } = libro;
+    const updated: ILibro = {
+      ...payload,
+      libr_cantidad_vistas: (libro.libr_cantidad_vistas ?? 0) + 1,
+    };
+
+    this.librosService.update(libro.libr_codigo!, updated).subscribe({
+      next: (res) => {
+        this.replaceLibro(res.data);
+        const state = this.stateFor(libro.libr_codigo);
+        state.reading = true;
+        this.persistUserState();
+      },
+      error: () => undefined,
+    });
+
+    this.showToast(`Abriendo lector para "${libro.libr_titulo}"`);
+    window.open(libro.libr_urlFile, '_blank');
+  }
+
+  downloadBook(libro: ILibro): void {
+    if (!libro.libr_urlFile) {
+      this.showToast('Este libro no tiene archivo disponible');
+      return;
+    }
+    const state = this.stateFor(libro.libr_codigo);
+    state.downloaded = true;
+    this.persistUserState();
+    this.showToast(`Descargando "${libro.libr_titulo}"`);
+    window.open(libro.libr_urlFile, '_blank');
+  }
+
+  private replaceLibro(updated: ILibro): void {
+    this.allLibros = this.allLibros.map((item) =>
+      item.libr_codigo === updated.libr_codigo ? updated : item,
+    );
+    if (this.selectedLibro?.libr_codigo === updated.libr_codigo) {
+      this.selectedLibro = updated;
+    }
+  }
+
+  goToCreate(): void {
     this.router.navigateByUrl('books/0/edit');
   }
 
-  iniciarSesion() {
-    this.router.navigate(['/auth']);
+  editBook(libro: ILibro): void {
+    this.closeDrawer();
+    this.router.navigateByUrl(`books/${libro.libr_codigo}/edit`);
   }
 
-  cerrarSesion() {
-    this.alertService.loader();
-    this.authService.logout().then((res) => {
-      this.alertService.successOrError(
-        'Operación Exitosa!',
-        'Sesión Cerrada!',
-        'success'
-      );
-      window.location.reload();
+  deleteBook(libro: ILibro): void {
+    const id = libro.libr_codigo;
+    if (!id) return;
+    this.alertService.confirmDelete(() => {
+      this.librosService.remove(id).subscribe({
+        next: () => {
+          this.allLibros = this.allLibros.filter(
+            (item) => item.libr_codigo !== id,
+          );
+          this.categories = this.buildCategories(this.allLibros);
+          if (this.selectedLibro?.libr_codigo === id) {
+            this.closeDrawer();
+          }
+          this.showToast('Libro eliminado');
+        },
+        error: (error) => {
+          this.showToast(
+            error?.error?.error?.message ?? 'No se pudo eliminar el libro',
+          );
+        },
+      });
     });
+  }
+
+  toggleProfileMenu(): void {
+    if (!this.admin) {
+      this.router.navigate(['/auth']);
+      return;
+    }
+    this.profileMenuOpen = !this.profileMenuOpen;
+  }
+
+  logout(): void {
+    this.profileMenuOpen = false;
+    this.admin = false;
+    this.authService.logout();
+  }
+
+  showToast(message: string): void {
+    this.toastMessage = message;
+    this.toastVisible = true;
+    if (this.toastTimer) {
+      clearTimeout(this.toastTimer);
+    }
+    this.toastTimer = setTimeout(() => {
+      this.toastVisible = false;
+    }, 2600);
   }
 }

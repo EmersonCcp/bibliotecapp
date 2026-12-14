@@ -31,17 +31,18 @@ export class LoginComponent implements OnInit {
   onSubmit() {
     this.alertService.loader();
     const { email, password } = this.form.value;
-    this.authService.login(email, password).subscribe((res) => {
-      if (res.ok) {
+    this.authService.login(email, password).subscribe({
+      next: () => {
         this.alertService.successOrError('Sesión Iniciada!', '', 'success');
         this.router.navigate(['/books']);
-      } else {
+      },
+      error: (error) => {
         this.alertService.successOrError(
           'Ocurrió un error!',
-          'Verifique sus credenciales',
+          error?.error?.error?.message ?? 'Verifique sus credenciales',
           'error'
         );
-      }
+      },
     });
   }
 }

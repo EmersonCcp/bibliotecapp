@@ -1,33 +1,709 @@
-<app-title [title]="'Listado de Libros (' + totalBooks + ' en total)'"></app-title>
+<div class="min-h-screen flex flex-col bg-light-surface">
+  <!-- Editorial Header -->
+  <header
+    class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant"
+  >
+    <div
+      class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+    >
+      <!-- Brand & Total Count -->
+      <div class="flex items-center gap-gutter-md">
+        <div
+          class="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"
+        >
+          <span
+            class="material-symbols-outlined text-headline-md"
+            aria-hidden="true"
+            >menu_book</span
+          >
+        </div>
+        <div class="flex flex-col">
+          <div class="flex items-baseline gap-gutter-sm">
+            <h1
+              class="font-headline text-headline-md text-light-on-surface"
+            >
+              Mi Biblioteca
+            </h1>
+            <span
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+              >{{ allLibros.length }} libros</span
+            >
+          </div>
+          <p
+            class="font-body text-body-sm text-light-on-surface-variant hidden sm:block"
+          >
+            Colección personal de estudio y lectura
+          </p>
+        </div>
+      </div>
 
-<div class="flex flex-col md:flex-row justify-between  items-center">
-    <div class="w-full md:w-60">
+      <!-- Primary Navigation Tabs -->
+      <nav
+        aria-label="Vistas de biblioteca"
+        class="flex items-center gap-gutter-xs bg-light-surface-container-low p-gutter-xs rounded-full border border-light-outline-variant"
+      >
+        <button
+          type="button"
+          [attr.aria-current]="activeNavTab === 'catalogo' ? 'page' : null"
+          (click)="setNavTab('catalogo')"
+          [ngClass]="
+            activeNavTab === 'catalogo'
+              ? 'bg-light-primary text-light-on-primary'
+              : 'text-light-on-surface-variant hover:text-light-on-surface'
+          "
+          class="px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change"
+        >
+          <span class="font-label text-label-md">Catálogo</span>
+        </button>
+        <button
+          type="button"
+          [attr.aria-current]="activeNavTab === 'favoritos' ? 'page' : null"
+          (click)="setNavTab('favoritos')"
+          [ngClass]="
+            activeNavTab === 'favoritos'
+              ? 'bg-light-primary text-light-on-primary'
+              : 'text-light-on-surface-variant hover:text-light-on-surface'
+          "
+          class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change"
+        >
+          <span class="font-label text-label-md">Favoritos</span>
+          <span
+            class="font-mono text-mono-sm tabular-nums px-gutter-xs rounded-full"
+            [ngClass]="
+              activeNavTab === 'favoritos'
+                ? 'bg-light-primary-container text-light-on-primary-container'
+                : 'bg-light-surface-container text-light-on-surface'
+            "
+            >{{ favoritesCount }}</span
+          >
+        </button>
+        <button
+          type="button"
+          [attr.aria-current]="activeNavTab === 'listas' ? 'page' : null"
+          (click)="setNavTab('listas')"
+          [ngClass]="
+            activeNavTab === 'listas'
+              ? 'bg-light-primary text-light-on-primary'
+              : 'text-light-on-surface-variant hover:text-light-on-surface'
+          "
+          class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change"
+        >
+          <span class="font-label text-label-md">Listas</span>
+          <span
+            class="font-mono text-mono-sm tabular-nums px-gutter-xs rounded-full"
+            [ngClass]="
+              activeNavTab === 'listas'
+                ? 'bg-light-primary-container text-light-on-primary-container'
+                : 'bg-light-surface-container text-light-on-surface'
+            "
+            >{{ listsCount }}</span
+          >
+        </button>
+      </nav>
 
-        <app-button *ngIf="admin" (buttonClick)="goTo()" [title]="'Agregar Nuevo Libro'"></app-button>
-    </div>
-    <div class="flex gap-3">
-        <button (click)="iniciarSesion()" *ngIf="!admin"
-            class="p-2 bg-orange-500 border border-white rounded-md hover:bg-orange-600" title="Iniciar Sesión">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                stroke="currentColor" class="text-white size-8">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-            </svg>
-
+      <!-- Search & Profile -->
+      <div
+        class="flex items-center gap-gutter-sm flex-1 max-w-md justify-end"
+      >
+        <button
+          *ngIf="admin"
+          type="button"
+          (click)="goToCreate()"
+          class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+            >add</span
+          >
+          <span class="font-label text-label-md">Nuevo libro</span>
         </button>
 
-        <button (click)="cerrarSesion()" *ngIf="admin"
-            class="p-2 bg-orange-500 border border-white rounded-md hover:bg-orange-600" title="Cerrar Sesión">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                stroke="currentColor" class="text-white size-8">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                    d="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15m-3 0-3-3m0 0 3-3m-3 3H15" />
-            </svg>
+        <form
+          role="search"
+          (submit)="onSearchSubmit($event)"
+          class="relative flex items-center w-full rounded-full bg-light-surface-container-low border border-light-outline-variant focus-within:border-light-primary focus-within:bg-light-surface-container-lowest px-gutter-md py-gutter-xs transition-colors duration-state-change ease-state-change"
+        >
+          <span
+            class="material-symbols-outlined text-title-lg text-light-on-surface-variant mr-gutter-sm"
+            aria-hidden="true"
+            >search</span
+          >
+          <input
+            type="search"
+            aria-label="Buscar por título o autor"
+            placeholder="Buscar por título o autor..."
+            [(ngModel)]="searchTerm"
+            name="search"
+            (input)="onSearchChange()"
+            class="w-full bg-transparent border-0 p-0 text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0 focus:outline-none"
+          />
+        </form>
 
-        </button>
+        <div class="relative shrink-0">
+          <button
+            type="button"
+            (click)="toggleProfileMenu()"
+            [attr.aria-label]="admin ? 'Menú de usuario' : 'Iniciar sesión'"
+            [attr.title]="admin ? userName : 'Iniciar sesión'"
+            class="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container hover:text-light-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">{{
+              admin ? 'account_circle' : 'person'
+            }}</span>
+          </button>
+
+          <div
+            *ngIf="profileMenuOpen && admin"
+            class="absolute right-0 mt-2 w-56 rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-lg p-gutter-sm flex flex-col gap-gutter-xs"
+          >
+            <div class="px-gutter-sm py-gutter-xs">
+              <p class="font-label text-label-md text-light-on-surface truncate">
+                {{ userName }}
+              </p>
+              <p class="font-body text-body-sm text-light-on-surface-variant">
+                Administrador
+              </p>
+            </div>
+            <div class="border-t border-light-outline-variant"></div>
+            <button
+              type="button"
+              (click)="goToCreate()"
+              class="w-full flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded text-left text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+                >add</span
+              >
+              <span class="font-label text-label-md">Nuevo libro</span>
+            </button>
+            <button
+              type="button"
+              (click)="logout()"
+              class="w-full flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded text-left text-light-error hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+                >logout</span
+              >
+              <span class="font-label text-label-md">Cerrar sesión</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
+  </header>
 
+  <!-- Main Content Shell -->
+  <div
+    class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col lg:flex-row gap-gutter-xl"
+  >
+    <!-- Left Collapsible Category Sidebar -->
+    <aside class="w-full lg:w-60 shrink-0">
+      <div
+        class="bg-light-surface-container-low rounded-md border border-light-outline-variant p-gutter-md"
+      >
+        <button
+          type="button"
+          [attr.aria-expanded]="categoriesExpanded"
+          aria-controls="category-list"
+          (click)="toggleCategories()"
+          class="w-full flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant text-light-on-surface hover:text-light-primary transition-colors duration-state-change ease-state-change"
+        >
+          <span class="font-title text-title-md">Categorías</span>
+          <span
+            class="material-symbols-outlined text-title-lg transition-transform duration-state-change ease-state-change"
+            aria-hidden="true"
+            >{{
+              categoriesExpanded ? 'expand_less' : 'expand_more'
+            }}</span
+          >
+        </button>
 
+        <ul
+          id="category-list"
+          [hidden]="!categoriesExpanded"
+          class="mt-gutter-sm flex flex-row lg:flex-col gap-gutter-xs overflow-x-auto lg:overflow-visible pb-gutter-xs lg:pb-0"
+        >
+          <li *ngFor="let cat of categories" class="shrink-0">
+            <button
+              type="button"
+              (click)="setActiveCategory(cat.name)"
+              [ngClass]="
+                activeCategory === cat.name
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface hover:bg-light-surface-container'
+              "
+              class="w-full flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-left transition-colors duration-state-change ease-state-change"
+            >
+              <span class="font-body text-body-sm whitespace-nowrap">{{
+                cat.name
+              }}</span>
+              <span
+                class="font-mono text-mono-sm tabular-nums"
+                [ngClass]="
+                  activeCategory === cat.name
+                    ? 'text-light-on-primary/80'
+                    : 'text-light-on-surface-variant'
+                "
+                >{{ cat.count }}</span
+              >
+            </button>
+          </li>
+        </ul>
+      </div>
+    </aside>
 
+    <!-- Main Catalog Column -->
+    <main class="flex-1 min-w-0 flex flex-col gap-gutter-lg">
+      <!-- Section Header & Quick Filter Chips -->
+      <div
+        class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant"
+      >
+        <div class="flex flex-col gap-gutter-xs">
+          <h2
+            class="font-headline text-headline-lg text-light-on-surface text-balance"
+          >
+            {{ catalogHeading }}
+          </h2>
+          <p
+            class="font-body text-body-md text-light-on-surface-variant tabular-nums"
+          >
+            {{ catalogSubheading }}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            type="button"
+            [attr.aria-pressed]="activeQuickFilter === 'all'"
+            (click)="setQuickFilter('all')"
+            [ngClass]="
+              activeQuickFilter === 'all'
+                ? 'bg-light-primary text-light-on-primary'
+                : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container'
+            "
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change"
+          >
+            <span class="font-label text-label-md">Todos</span>
+          </button>
+
+          <button
+            type="button"
+            [attr.aria-pressed]="activeQuickFilter === 'reading'"
+            (click)="setQuickFilter('reading')"
+            [ngClass]="
+              activeQuickFilter === 'reading'
+                ? 'bg-light-primary text-light-on-primary'
+                : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container'
+            "
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change"
+          >
+            <span class="font-label text-label-md">Leyendo ahora</span>
+          </button>
+
+          <button
+            type="button"
+            [attr.aria-pressed]="activeQuickFilter === 'downloaded'"
+            (click)="setQuickFilter('downloaded')"
+            [ngClass]="
+              activeQuickFilter === 'downloaded'
+                ? 'bg-light-primary text-light-on-primary'
+                : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container'
+            "
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change"
+          >
+            <span class="font-label text-label-md">Descargados</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div
+        *ngIf="loading"
+        class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-section text-center"
+      >
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          Cargando catálogo...
+        </p>
+      </div>
+
+      <!-- 5-Column Book Grid -->
+      <div
+        *ngIf="!loading && pagedLibros.length > 0"
+        class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-gutter-lg items-stretch"
+      >
+        <article
+          *ngFor="let libro of pagedLibros"
+          (click)="openDrawer(libro)"
+          class="group rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+        >
+          <div class="flex flex-col gap-gutter-sm">
+            <div
+              class="aspect-[2/3] w-full rounded bg-light-surface-container overflow-hidden relative shadow-sm"
+            >
+              <img
+                *ngIf="libro.libr_urlImagen"
+                [src]="libro.libr_urlImagen"
+                [alt]="'Portada de ' + libro.libr_titulo"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter ease-surface-enter"
+                loading="lazy"
+              />
+              <div
+                *ngIf="!libro.libr_urlImagen"
+                class="w-full h-full flex items-center justify-center text-light-on-surface-variant"
+              >
+                <span
+                  class="material-symbols-outlined text-display-lg"
+                  aria-hidden="true"
+                  >menu_book</span
+                >
+              </div>
+            </div>
+            <header class="flex flex-col gap-gutter-xs">
+              <h3
+                class="font-title text-title-md text-light-on-surface line-clamp-2 text-balance"
+              >
+                {{ libro.libr_titulo }}
+              </h3>
+              <p
+                class="font-body text-body-sm text-light-on-surface-variant line-clamp-1"
+              >
+                {{ libro.libr_autor || 'Autor desconocido' }}
+              </p>
+            </header>
+          </div>
+          <footer
+            class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant"
+          >
+            <button
+              type="button"
+              (click)="openDrawer(libro, $event)"
+              class="inline-flex items-center gap-gutter-xs text-light-primary hover:underline"
+            >
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+                >visibility</span
+              >
+              <span class="font-label text-label-md">Ver ficha</span>
+            </button>
+            <div class="flex items-center gap-gutter-xs">
+              <button
+                *ngIf="admin"
+                type="button"
+                title="Editar"
+                (click)="editBook(libro); $event.stopPropagation()"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-primary transition-colors duration-state-change ease-state-change"
+              >
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+                  >edit</span
+                >
+              </button>
+              <button
+                *ngIf="admin"
+                type="button"
+                title="Eliminar"
+                (click)="deleteBook(libro); $event.stopPropagation()"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error transition-colors duration-state-change ease-state-change"
+              >
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+                  >delete</span
+                >
+              </button>
+              <button
+                type="button"
+                [attr.aria-label]="
+                  'Guardar ' + libro.libr_titulo + ' en favoritos'
+                "
+                (click)="toggleFavorite(libro, $event)"
+                [ngClass]="
+                  isFavorite(libro)
+                    ? 'text-light-primary'
+                    : 'text-light-on-surface-variant'
+                "
+                class="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-light-surface-container hover:text-light-primary transition-colors duration-state-change ease-state-change"
+              >
+                <span
+                  class="material-symbols-outlined text-title-lg"
+                  [style.font-variation-settings]="fillStyle(libro)"
+                  aria-hidden="true"
+                  >{{
+                    isFavorite(libro) ? 'bookmark' : 'bookmark_border'
+                  }}</span
+                >
+              </button>
+            </div>
+          </footer>
+        </article>
+      </div>
+
+      <!-- Empty State -->
+      <div
+        *ngIf="!loading && pagedLibros.length === 0"
+        class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-section text-center flex flex-col items-center gap-gutter-md"
+      >
+        <span
+          class="material-symbols-outlined text-display-lg text-light-on-surface-variant"
+          aria-hidden="true"
+          >library_books</span
+        >
+        <div class="flex flex-col gap-gutter-xs max-w-md">
+          <h3 class="font-title text-title-lg text-light-on-surface">
+            No encontramos libros con ese filtro
+          </h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Prueba con otro término de búsqueda o vuelve a ver todas las
+            categorías.
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="resetFilters()"
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+        >
+          <span class="font-label text-label-lg">Mostrar todos los libros</span>
+        </button>
+      </div>
+
+      <!-- Pagination Footer -->
+      <footer
+        *ngIf="!loading && showPagination"
+        class="pt-gutter-md border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md"
+      >
+        <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+          Página <span class="font-bold text-light-on-surface">{{ page }}</span> de
+          <span class="font-bold text-light-on-surface">{{ totalPages }}</span> ·
+          {{ totalFiltered }} títulos
+        </p>
+        <nav aria-label="Paginación del catálogo" class="flex items-center gap-gutter-xs">
+          <button
+            type="button"
+            aria-label="Página anterior"
+            [disabled]="page === 1"
+            (click)="goToPage(page - 1)"
+            class="w-9 h-9 rounded-full inline-flex items-center justify-center border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+              >chevron_left</span
+            >
+          </button>
+          <button
+            *ngFor="let pageNum of pages"
+            type="button"
+            [attr.aria-current]="pageNum === page ? 'page' : null"
+            (click)="goToPage(pageNum)"
+            [ngClass]="
+              pageNum === page
+                ? 'bg-light-primary text-light-on-primary'
+                : 'bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container'
+            "
+            class="w-9 h-9 rounded-full inline-flex items-center justify-center font-mono text-mono-sm tabular-nums transition-colors duration-state-change ease-state-change"
+          >
+            {{ pageNum }}
+          </button>
+          <button
+            type="button"
+            aria-label="Página siguiente"
+            [disabled]="page === totalPages"
+            (click)="goToPage(page + 1)"
+            class="w-9 h-9 rounded-full inline-flex items-center justify-center border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+              >chevron_right</span
+            >
+          </button>
+        </nav>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Book Detail Slide-Over Drawer -->
+  <div *ngIf="drawerOpen && selectedLibro" class="fixed inset-0 z-40 flex justify-end">
+    <div class="absolute inset-0 bg-light-on-surface/40" (click)="closeDrawer()"></div>
+    <aside
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-book-title"
+      class="relative z-10 h-full w-full max-w-md bg-light-surface-container-lowest text-light-on-surface border-l border-light-outline-variant shadow-xl flex flex-col"
+    >
+      <header
+        class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-light-outline-variant bg-light-surface-container-low"
+      >
+        <span class="font-label text-label-lg text-light-on-surface-variant"
+          >Ficha del libro</span
+        >
+        <button
+          type="button"
+          aria-label="Cerrar ficha"
+          (click)="closeDrawer()"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+            >close</span
+          >
+        </button>
+      </header>
+
+      <div class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex gap-gutter-md items-start">
+          <img
+            *ngIf="selectedLibro.libr_urlImagen"
+            [src]="selectedLibro.libr_urlImagen"
+            [alt]="'Portada de ' + selectedLibro.libr_titulo"
+            class="w-28 aspect-[2/3] object-cover rounded border border-light-outline-variant shadow-sm shrink-0 bg-light-surface-container"
+          />
+          <div
+            *ngIf="!selectedLibro.libr_urlImagen"
+            class="w-28 aspect-[2/3] rounded border border-light-outline-variant shadow-sm shrink-0 bg-light-surface-container flex items-center justify-center text-light-on-surface-variant"
+          >
+            <span class="material-symbols-outlined text-display-lg" aria-hidden="true"
+              >menu_book</span
+            >
+          </div>
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <span
+              class="inline-flex self-start px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md"
+              >{{ selectedLibro.libr_categoria || 'Sin categoría' }}</span
+            >
+            <h2
+              id="drawer-book-title"
+              class="font-headline text-headline-md text-light-on-surface text-balance"
+            >
+              {{ selectedLibro.libr_titulo }}
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">
+              {{ selectedLibro.libr_autor || 'Autor desconocido' }}
+            </p>
+            <p
+              class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums pt-gutter-xs"
+            >
+              {{ selectedLibro.libr_cantidad_vistas ?? 0 }} vistas ·
+              {{ selectedLibro.libr_estado === false ? 'No disponible' : 'Disponible' }}
+            </p>
+          </div>
+        </div>
+
+        <section class="flex flex-col gap-gutter-xs">
+          <h3 class="font-title text-title-md text-light-on-surface">Sinopsis</h3>
+          <p
+            class="font-body text-body-md text-light-on-surface-variant text-pretty leading-relaxed"
+          >
+            {{ selectedLibro.libr_descripcion || 'Sin descripción disponible.' }}
+          </p>
+        </section>
+
+        <section
+          class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant"
+        >
+          <h3 class="font-title text-title-md text-light-on-surface">
+            Guardar en mis listas
+          </h3>
+          <div class="flex flex-wrap gap-gutter-sm">
+            <button
+              type="button"
+              [attr.aria-pressed]="isFavorite(selectedLibro)"
+              (click)="toggleFavorite(selectedLibro)"
+              [ngClass]="
+                isFavorite(selectedLibro)
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container'
+              "
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change"
+            >
+              <span
+                class="material-symbols-outlined text-body-lg"
+                [style.font-variation-settings]="fillStyle(selectedLibro)"
+                aria-hidden="true"
+                >{{
+                  isFavorite(selectedLibro) ? 'bookmark' : 'bookmark_border'
+                }}</span
+              >
+              <span class="font-label text-label-md">Favoritos</span>
+            </button>
+            <button
+              *ngFor="let listName of listOptions"
+              type="button"
+              [attr.aria-pressed]="isInList(selectedLibro, listName)"
+              (click)="toggleList(selectedLibro, listName)"
+              [ngClass]="
+                isInList(selectedLibro, listName)
+                  ? 'bg-light-secondary-container text-light-on-secondary-container'
+                  : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container'
+              "
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">{{
+                listName === 'Quiero leer' ? 'playlist_add' : 'school'
+              }}</span>
+              <span class="font-label text-label-md">{{ listName }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section
+          *ngIf="admin"
+          class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant"
+        >
+          <h3 class="font-title text-title-md text-light-on-surface">
+            Administración
+          </h3>
+          <div class="flex flex-wrap gap-gutter-sm">
+            <button
+              type="button"
+              (click)="editBook(selectedLibro)"
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+                >edit</span
+              >
+              <span class="font-label text-label-md">Editar</span>
+            </button>
+            <button
+              type="button"
+              (click)="deleteBook(selectedLibro)"
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+                >delete</span
+              >
+              <span class="font-label text-label-md">Eliminar</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <footer
+        class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low"
+      >
+        <button
+          type="button"
+          (click)="readOnline(selectedLibro)"
+          class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+            >menu_book</span
+          >
+          <span class="font-label text-label-lg">Leer en línea</span>
+        </button>
+        <button
+          type="button"
+          (click)="downloadBook(selectedLibro)"
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+            >download</span
+          >
+          <span class="font-label text-label-lg">Descargar</span>
+        </button>
+      </footer>
+    </aside>
+  </div>
+
+  <!-- Subtle Feedback Toast -->
+  <div
+    *ngIf="toastVisible"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-6 right-6 z-50 flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-inverse-surface text-light-inverse-on-surface shadow-lg"
+  >
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+      >check_circle</span
+    >
+    <span class="font-label text-label-md">{{ toastMessage }}</span>
+  </div>
 </div>
-<app-list-books></app-list-books>

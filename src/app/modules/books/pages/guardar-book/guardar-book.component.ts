@@ -64,11 +64,18 @@ export class GuardarBookComponent implements OnInit {
         let id = param['id'];
         this.id = param['id'] !== '0' ? Number(param['id']) : 0;
 
-        this.librosService.findOne(this.id).subscribe(res => {
-          if(res.ok) {
-            this.libro = res.item;
-            this.form.patchValue(res.item);
-          }
+        this.librosService.findOne(this.id).subscribe({
+          next: (res) => {
+            this.libro = res.data;
+            this.form.patchValue(res.data);
+          },
+          error: (error) => {
+            this.alertService.successOrError(
+              'Ocurrió un Error!',
+              error?.error?.error?.message ?? 'No se pudo cargar el libro',
+              'error'
+            );
+          },
         });
         
       }
@@ -81,38 +88,40 @@ export class GuardarBookComponent implements OnInit {
       const newLibro: ILibro = this.form.value;
       
       if (this.id !== 0) {
-        this.librosService.update(this.id, newLibro).subscribe(res => {
-          if (res.ok) {
+        this.librosService.update(this.id, newLibro).subscribe({
+          next: () => {
             this.alertService.successOrError(
               'Operación Exitosa!',
               'Libro guardado',
               'success'
             );
             this.router.navigateByUrl('books');
-          } else {
+          },
+          error: (error) => {
             this.alertService.successOrError(
               'Ocurrió un Error!',
-              res.message,
+              error?.error?.error?.message ?? 'No se pudo guardar el libro',
               'error'
             );
-          }
+          },
         });
       } else {
-        this.librosService.create(newLibro).subscribe((res) => {
-          if (res.ok) {
+        this.librosService.create(newLibro).subscribe({
+          next: () => {
             this.alertService.successOrError(
               'Operación Exitosa!',
               'Libro guardado',
               'success'
             );
             this.router.navigateByUrl('books');
-          } else {
+          },
+          error: (error) => {
             this.alertService.successOrError(
               'Ocurrió un Error!',
-              res.message,
+              error?.error?.error?.message ?? 'No se pudo guardar el libro',
               'error'
             );
-          }
+          },
         });
       }
     }

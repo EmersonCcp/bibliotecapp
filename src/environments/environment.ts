@@ -1,6 +1,6 @@
 export const environment = {
-  apiUrlSocket: 'https://bibliotecapp-server-production.up.railway.app',
-  apiURL: 'https://bibliotecapp-server-production.up.railway.app/api',
+  apiUrlSocket: 'http://localhost:3001',
+  apiURL: 'http://localhost:3001/api',
   secretKey: 'tangamandapio',
   production: false,
   firebaseConfig: {
