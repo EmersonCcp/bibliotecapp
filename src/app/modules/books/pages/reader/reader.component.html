@@ -28,6 +28,38 @@
         </p>
       </div>
 
+      <div
+        *ngIf="availableModes.length > 1"
+        class="flex items-center bg-light-surface-container-low p-0.5 rounded-full border border-light-outline-variant shrink-0"
+      >
+        <button
+          *ngIf="availableModes.includes('epub')"
+          type="button"
+          (click)="switchMode('epub')"
+          [ngClass]="
+            readerMode === 'epub'
+              ? 'bg-light-primary text-light-on-primary'
+              : 'text-light-on-surface-variant hover:text-light-on-surface'
+          "
+          class="px-2.5 py-1 rounded-full font-label text-label-md transition-colors duration-state-change ease-state-change"
+        >
+          EPUB
+        </button>
+        <button
+          *ngIf="availableModes.includes('pdf')"
+          type="button"
+          (click)="switchMode('pdf')"
+          [ngClass]="
+            readerMode === 'pdf'
+              ? 'bg-light-primary text-light-on-primary'
+              : 'text-light-on-surface-variant hover:text-light-on-surface'
+          "
+          class="px-2.5 py-1 rounded-full font-label text-label-md transition-colors duration-state-change ease-state-change"
+        >
+          PDF
+        </button>
+      </div>
+
       <span
         class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums hidden sm:inline"
         >{{ progress }}%</span
@@ -474,16 +506,40 @@
             {{ errorMessage }}
           </p>
         </div>
-        <button
-          type="button"
-          (click)="goToCatalog()"
-          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
-        >
-          <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
-            >arrow_back</span
+        <div class="flex flex-wrap items-center justify-center gap-gutter-sm">
+          <button
+            *ngIf="readerMode === 'epub' && availableModes.includes('pdf')"
+            type="button"
+            (click)="switchMode('pdf')"
+            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
           >
-          <span class="font-label text-label-lg">Volver al catálogo</span>
-        </button>
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+              >picture_as_pdf</span
+            >
+            <span class="font-label text-label-lg">Leer en PDF</span>
+          </button>
+          <button
+            *ngIf="readerMode === 'pdf' && availableModes.includes('epub')"
+            type="button"
+            (click)="switchMode('epub')"
+            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+              >menu_book</span
+            >
+            <span class="font-label text-label-lg">Leer en EPUB</span>
+          </button>
+          <button
+            type="button"
+            (click)="goToCatalog()"
+            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+              >arrow_back</span
+            >
+            <span class="font-label text-label-lg">Volver al catálogo</span>
+          </button>
+        </div>
       </div>
     </main>
   </div>

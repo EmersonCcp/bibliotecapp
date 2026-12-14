@@ -505,6 +505,20 @@
                   : 'Convertir a EPUB'
             }}</span>
           </button>
+          <button
+            *ngIf="canReconvert"
+            type="button"
+            (click)="convertToEpub(true)"
+            [disabled]="converting"
+            class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container disabled:opacity-50 disabled:pointer-events-none transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+              >refresh</span
+            >
+            <span class="font-label text-label-md">{{
+              converting ? 'Encolando...' : 'Reconvertir a EPUB'
+            }}</span>
+          </button>
         </section>
 
         <!-- Live Catalog Card Preview -->

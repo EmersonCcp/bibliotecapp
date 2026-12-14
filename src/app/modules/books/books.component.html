@@ -719,6 +719,18 @@
               }}</span>
             </button>
             <button
+              *ngIf="canReconvert(selectedLibro)"
+              type="button"
+              (click)="convertToEpub(selectedLibro, true)"
+              [disabled]="convertingId === selectedLibro.libr_codigo"
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container disabled:opacity-50 disabled:pointer-events-none transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+                >refresh</span
+              >
+              <span class="font-label text-label-md">Reconvertir a EPUB</span>
+            </button>
+            <button
               type="button"
               (click)="deleteBook(selectedLibro)"
               class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-error hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"

@@ -172,13 +172,14 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
 
   get conversionLabel(): string {
     if (!this.libro) return '';
+    if (this.isConverting(this.libro)) {
+      return this.libro.libr_conversion_estado === 'pendiente'
+        ? 'Conversión a EPUB en cola'
+        : 'Convirtiendo a EPUB...';
+    }
     if (this.libro.libr_urlEpub) return 'Versión EPUB disponible';
     if (this.libro.libr_formato !== 'pdf') return '';
     switch (this.libro.libr_conversion_estado) {
-      case 'pendiente':
-        return 'Conversión a EPUB en cola';
-      case 'procesando':
-        return 'Convirtiendo a EPUB...';
       case 'error':
         return 'Conversión a EPUB fallida';
       case 'listo':
@@ -198,14 +199,29 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
     );
   }
 
-  convertToEpub(): void {
+  get canReconvert(): boolean {
+    return (
+      !!this.libro &&
+      this.mod === 'edit' &&
+      this.libro.libr_formato === 'pdf' &&
+      !!this.libro.libr_urlFile &&
+      !this.isConverting(this.libro) &&
+      (!!this.libro.libr_urlEpub || this.libro.libr_conversion_estado === 'listo')
+    );
+  }
+
+  convertToEpub(force: boolean = false): void {
     if (!this.libro?.libr_codigo || this.converting) return;
     this.converting = true;
-    this.librosService.convertirLibro(this.libro.libr_codigo).subscribe({
+    this.librosService.convertirLibro(this.libro.libr_codigo, force).subscribe({
       next: (res) => {
         this.converting = false;
         this.applyConversionStatus(res.data);
-        this.showToast('Conversión a EPUB encolada');
+        this.showToast(
+          force
+            ? 'Reconversión a EPUB encolada'
+            : 'Conversión a EPUB encolada',
+        );
         if (this.isConverting(this.libro)) {
           this.startConversionPolling();
         }

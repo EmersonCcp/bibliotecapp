@@ -74,6 +74,7 @@ export class BookReaderComponent implements OnInit, OnDestroy {
   loading = true;
   errorMessage = '';
   readerMode: ReaderMode | null = null;
+  availableModes: ReaderMode[] = [];
 
   private pdfDoc: any = null;
   private pdfRenderTask: any = null;
@@ -190,21 +191,28 @@ export class BookReaderComponent implements OnInit, OnDestroy {
     this.librosService.findOne(this.id).subscribe({
       next: (res) => {
         this.libro = res.data;
-        const url = this.epubUrl(res.data);
-        if (url) {
-          this.readerMode = 'epub';
-          setTimeout(() => void this.openEpub(url), 0);
+        const epub = this.epubUrl(res.data);
+        const pdf = this.pdfUrl(res.data);
+        this.availableModes = [];
+        if (epub) this.availableModes.push('epub');
+        if (pdf) this.availableModes.push('pdf');
+
+        if (this.availableModes.length === 0) {
+          this.loading = false;
+          this.errorMessage =
+            'Este libro no tiene un archivo disponible para lectura en línea.';
           return;
         }
-        if (res.data.libr_urlFile) {
-          this.readerMode = 'pdf';
-          const pdfUrl = res.data.libr_urlFile;
-          setTimeout(() => void this.openPdf(pdfUrl), 0);
-          return;
-        }
-        this.loading = false;
-        this.errorMessage =
-          'Este libro no tiene un archivo disponible para lectura en línea.';
+
+        this.readerMode = this.availableModes.includes('epub') ? 'epub' : 'pdf';
+        const mode = this.readerMode;
+        setTimeout(() => {
+          if (mode === 'epub') {
+            void this.openEpub(epub);
+          } else {
+            void this.openPdf(pdf);
+          }
+        }, 0);
       },
       error: (error) => {
         this.loading = false;
@@ -220,6 +228,51 @@ export class BookReaderComponent implements OnInit, OnDestroy {
       return libro.libr_urlFile;
     }
     return '';
+  }
+
+  private pdfUrl(libro: ILibro): string {
+    if (libro.libr_formato === 'pdf' && libro.libr_urlFile) {
+      return libro.libr_urlFile;
+    }
+    if (
+      libro.libr_urlFile &&
+      !/\.epub([?#]|$)/i.test(libro.libr_urlFile)
+    ) {
+      return libro.libr_urlFile;
+    }
+    return '';
+  }
+
+  switchMode(mode: ReaderMode): void {
+    if (!this.libro || mode === this.readerMode) return;
+    if (!this.availableModes.includes(mode)) return;
+
+    this.panel = null;
+    this.pendingSelection = null;
+    this.searchResults = [];
+    this.searchDone = false;
+    this.searching = false;
+    this.toc = [];
+    this.errorMessage = '';
+    this.progress = 0;
+    this.pdfPage = 1;
+    this.pdfTotalPages = 0;
+    this.currentCfi = null;
+    this.currentHref = null;
+    this.lastSavedCfi = null;
+
+    this.destroyReader();
+    this.readerMode = mode;
+    this.loading = true;
+
+    const libro = this.libro;
+    if (mode === 'epub') {
+      const url = this.epubUrl(libro);
+      if (url) setTimeout(() => void this.openEpub(url), 0);
+    } else {
+      const url = this.pdfUrl(libro);
+      if (url) setTimeout(() => void this.openPdf(url), 0);
+    }
   }
 
   private async openEpub(url: string): Promise<void> {

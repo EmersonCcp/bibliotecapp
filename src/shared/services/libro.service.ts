@@ -104,13 +104,13 @@ export class LibroService {
     });
   }
 
-  convertirLibro(id: number): Observable<ApiResponse<ConversionStatus>> {
+  convertirLibro(
+    id: number,
+    force: boolean = false
+  ): Observable<ApiResponse<ConversionStatus>> {
     const headers = this.createHeaders();
-    return this.http.post<ApiResponse<ConversionStatus>>(
-      `${this.baseUrl}/${id}/convertir`,
-      {},
-      { headers }
-    );
+    const url = `${this.baseUrl}/${id}/convertir${force ? '?force=true' : ''}`;
+    return this.http.post<ApiResponse<ConversionStatus>>(url, {}, { headers });
   }
 
   getConversionStatus(id: number): Observable<ApiResponse<ConversionStatus>> {
