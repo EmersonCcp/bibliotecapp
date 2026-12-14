@@ -355,6 +355,28 @@
                   >menu_book</span
                 >
               </div>
+              <span
+                *ngIf="isConverting(libro)"
+                class="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-light-surface-container-lowest/95 border border-light-outline-variant font-label text-label-sm text-light-primary shadow-sm"
+              >
+                <span
+                  class="material-symbols-outlined text-body-lg animate-spin"
+                  aria-hidden="true"
+                  >progress_activity</span
+                >
+                Preparando EPUB
+              </span>
+              <span
+                *ngIf="libro.libr_conversion_estado === 'error' && !libro.libr_urlEpub"
+                class="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-light-error-container/95 border border-light-outline-variant font-label text-label-sm text-light-on-error-container shadow-sm"
+              >
+                <span
+                  class="material-symbols-outlined text-body-lg"
+                  aria-hidden="true"
+                  >error</span
+                >
+                Sin EPUB
+              </span>
             </div>
             <header class="flex flex-col gap-gutter-xs">
               <h3
@@ -575,6 +597,33 @@
               {{ selectedLibro.libr_cantidad_vistas ?? 0 }} vistas ·
               {{ selectedLibro.libr_estado === false ? 'No disponible' : 'Disponible' }}
             </p>
+            <p
+              *ngIf="selectedLibro.libr_formato === 'pdf'"
+              class="font-body text-body-sm inline-flex items-center gap-gutter-xs"
+              [ngClass]="
+                selectedLibro.libr_conversion_estado === 'error' &&
+                !selectedLibro.libr_urlEpub
+                  ? 'text-light-error'
+                  : 'text-light-on-surface-variant'
+              "
+            >
+              <span
+                *ngIf="isConverting(selectedLibro)"
+                class="material-symbols-outlined text-body-lg animate-spin"
+                aria-hidden="true"
+                >progress_activity</span
+              >
+              {{ conversionLabel(selectedLibro) }}
+            </p>
+            <p
+              *ngIf="
+                selectedLibro.libr_conversion_estado === 'error' &&
+                selectedLibro.libr_conversion_error
+              "
+              class="font-body text-body-sm text-light-on-surface-variant"
+            >
+              {{ selectedLibro.libr_conversion_error }}
+            </p>
           </div>
         </div>
 
@@ -652,6 +701,22 @@
                 >edit</span
               >
               <span class="font-label text-label-md">Editar</span>
+            </button>
+            <button
+              *ngIf="canConvert(selectedLibro)"
+              type="button"
+              (click)="convertToEpub(selectedLibro)"
+              [disabled]="convertingId === selectedLibro.libr_codigo"
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 disabled:pointer-events-none transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+                >auto_awesome</span
+              >
+              <span class="font-label text-label-md">{{
+                selectedLibro.libr_conversion_estado === 'error'
+                  ? 'Reintentar conversión'
+                  : 'Convertir a EPUB'
+              }}</span>
             </button>
             <button
               type="button"

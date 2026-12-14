@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { environment } from 'src/environments/environment';
 import {
+  ConversionStatus,
   IAutor,
   ICategoria,
   ILibro,
@@ -101,5 +102,22 @@ export class LibroService {
     return this.http.delete<ApiResponse<ILibro>>(`${this.baseUrl}/${id}`, {
       headers,
     });
+  }
+
+  convertirLibro(id: number): Observable<ApiResponse<ConversionStatus>> {
+    const headers = this.createHeaders();
+    return this.http.post<ApiResponse<ConversionStatus>>(
+      `${this.baseUrl}/${id}/convertir`,
+      {},
+      { headers }
+    );
+  }
+
+  getConversionStatus(id: number): Observable<ApiResponse<ConversionStatus>> {
+    const headers = this.createHeaders();
+    return this.http.get<ApiResponse<ConversionStatus>>(
+      `${this.baseUrl}/${id}/conversion`,
+      { headers }
+    );
   }
 }

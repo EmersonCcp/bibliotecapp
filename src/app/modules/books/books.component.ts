@@ -1,8 +1,12 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ILibro } from 'src/shared/interfaces/libro.interface';
+import {
+  ConversionStatus,
+  ILibro,
+} from 'src/shared/interfaces/libro.interface';
 import { AlertService } from 'src/shared/services/alert.service';
 import { AuthService } from 'src/shared/services/auth.service';
+import { BibliotecaService } from 'src/shared/services/biblioteca.service';
 import { LibroService } from 'src/shared/services/libro.service';
 
 type NavTab = 'catalogo' | 'favoritos' | 'listas';
@@ -25,8 +29,11 @@ interface CategoryCount {
   templateUrl: './books.component.html',
   styleUrls: ['./books.component.css'],
 })
-export class BooksComponent implements OnInit {
+export class BooksComponent implements OnInit, OnDestroy {
   private readonly stateKey = 'biblioteca_user_state';
+  private conversionPollTimer: ReturnType<typeof setInterval> | null = null;
+  private conversionPollingIds = new Set<number>();
+  convertingId: number | null = null;
 
   allLibros: ILibro[] = [];
   categories: CategoryCount[] = [];
@@ -38,6 +45,7 @@ export class BooksComponent implements OnInit {
   limit = 10;
   loading = false;
   admin = false;
+  hasSession = false;
   categoriesExpanded = true;
   drawerOpen = false;
   selectedLibro: ILibro | null = null;
@@ -53,14 +61,20 @@ export class BooksComponent implements OnInit {
     private authService: AuthService,
     private alertService: AlertService,
     private librosService: LibroService,
+    private bibliotecaService: BibliotecaService,
   ) {
     const user = this.authService.desencriptarUsuario();
     this.admin = !!(user && user.usu_codigo);
+    this.hasSession = !!this.authService.getToken();
   }
 
   ngOnInit(): void {
     this.loadUserState();
     this.loadLibros();
+  }
+
+  ngOnDestroy(): void {
+    this.stopConversionPolling();
   }
 
   @HostListener('document:keydown.escape')
@@ -104,6 +118,10 @@ export class BooksComponent implements OnInit {
         this.allLibros = res.data;
         this.categories = this.buildCategories(res.data);
         this.loading = false;
+        this.scheduleConversionPolling();
+        if (this.hasSession) {
+          this.loadRemoteOrganizacion();
+        }
       },
       error: (error) => {
         this.loading = false;
@@ -302,11 +320,41 @@ export class BooksComponent implements OnInit {
     this.drawerOpen = false;
   }
 
+  private loadRemoteOrganizacion(): void {
+    this.bibliotecaService.getOrganizacion().subscribe({
+      next: (res) => {
+        res.data.favoritos.forEach((id) => {
+          this.stateFor(id).favorite = true;
+        });
+        res.data.listas.forEach((lista) => {
+          lista.libros.forEach((id) => {
+            const state = this.stateFor(id);
+            if (!state.lists.includes(lista.lis_nombre)) {
+              state.lists = [...state.lists, lista.lis_nombre];
+            }
+          });
+        });
+        this.persistUserState();
+      },
+      error: () => undefined,
+    });
+  }
+
+  private syncBookOrganization(libro: ILibro): void {
+    const id = libro.libr_codigo;
+    if (!this.hasSession || !id) return;
+    const state = this.stateFor(id);
+    this.bibliotecaService
+      .saveOrganizacion(id, state.favorite, state.lists)
+      .subscribe({ error: () => undefined });
+  }
+
   toggleFavorite(libro: ILibro, event?: Event): void {
     event?.stopPropagation();
     const state = this.stateFor(libro.libr_codigo);
     state.favorite = !state.favorite;
     this.persistUserState();
+    this.syncBookOrganization(libro);
     this.showToast(
       state.favorite
         ? `"${libro.libr_titulo}" guardado en Favoritos`
@@ -324,6 +372,136 @@ export class BooksComponent implements OnInit {
       this.showToast(`Añadido a "${listName}"`);
     }
     this.persistUserState();
+    this.syncBookOrganization(libro);
+  }
+
+  getEpubUrl(libro: ILibro): string {
+    if (libro.libr_urlEpub) return libro.libr_urlEpub;
+    if (libro.libr_formato === 'epub' && libro.libr_urlFile) {
+      return libro.libr_urlFile;
+    }
+    return '';
+  }
+
+  isConverting(libro: ILibro): boolean {
+    return (
+      libro.libr_conversion_estado === 'pendiente' ||
+      libro.libr_conversion_estado === 'procesando'
+    );
+  }
+
+  canConvert(libro: ILibro): boolean {
+    return (
+      this.admin &&
+      libro.libr_formato === 'pdf' &&
+      !libro.libr_urlEpub &&
+      !this.isConverting(libro)
+    );
+  }
+
+  conversionLabel(libro: ILibro): string {
+    if (this.getEpubUrl(libro)) return 'Versión EPUB disponible';
+    if (libro.libr_formato !== 'pdf') return '';
+    switch (libro.libr_conversion_estado) {
+      case 'pendiente':
+        return 'Conversión a EPUB en cola';
+      case 'procesando':
+        return 'Convirtiendo a EPUB...';
+      case 'error':
+        return 'Conversión a EPUB fallida';
+      case 'listo':
+        return 'Versión EPUB disponible';
+      default:
+        return 'Sin versión EPUB';
+    }
+  }
+
+  convertToEpub(libro: ILibro): void {
+    const id = libro.libr_codigo;
+    if (!id || this.convertingId === id) return;
+    this.convertingId = id;
+    this.librosService.convertirLibro(id).subscribe({
+      next: (res) => {
+        this.convertingId = null;
+        this.applyConversionStatus(id, res.data);
+        this.showToast('Conversión a EPUB encolada');
+        this.scheduleConversionPolling();
+      },
+      error: (error) => {
+        this.convertingId = null;
+        this.showToast(
+          error?.error?.error?.message ?? 'No se pudo encolar la conversión',
+        );
+      },
+    });
+  }
+
+  private applyConversionStatus(id: number, status: ConversionStatus): void {
+    const current = this.allLibros.find((item) => item.libr_codigo === id);
+    if (!current) return;
+    this.replaceLibro({
+      ...current,
+      libr_conversion_estado:
+        status.libr_conversion_estado as ILibro['libr_conversion_estado'],
+      libr_conversion_error: status.libr_conversion_error,
+      libr_convertido_en: status.libr_convertido_en,
+      libr_urlEpub: status.libr_urlEpub,
+    });
+  }
+
+  private scheduleConversionPolling(): void {
+    if (this.conversionPollTimer) {
+      clearInterval(this.conversionPollTimer);
+      this.conversionPollTimer = null;
+    }
+    this.conversionPollingIds = new Set(
+      this.allLibros
+        .filter((libro) => this.isConverting(libro))
+        .map((libro) => libro.libr_codigo)
+        .filter((id): id is number => typeof id === 'number'),
+    );
+
+    if (this.conversionPollingIds.size === 0) return;
+
+    this.conversionPollTimer = setInterval(() => {
+      const ids = Array.from(this.conversionPollingIds);
+      if (ids.length === 0) {
+        this.stopConversionPolling();
+        return;
+      }
+
+      ids.forEach((id) => {
+        this.librosService.getConversionStatus(id).subscribe({
+          next: (res) => {
+            const libro = this.allLibros.find(
+              (item) => item.libr_codigo === id,
+            );
+            this.applyConversionStatus(id, res.data);
+            const estado = res.data.libr_conversion_estado;
+            if (estado === 'listo' || estado === 'error') {
+              this.conversionPollingIds.delete(id);
+              if (estado === 'listo' && libro) {
+                this.showToast(
+                  `"${libro.libr_titulo}" está listo para leer en EPUB`,
+                );
+              }
+              if (this.conversionPollingIds.size === 0) {
+                this.stopConversionPolling();
+              }
+            }
+          },
+          error: () => undefined,
+        });
+      });
+    }, 4000);
+  }
+
+  private stopConversionPolling(): void {
+    if (this.conversionPollTimer) {
+      clearInterval(this.conversionPollTimer);
+      this.conversionPollTimer = null;
+    }
+    this.conversionPollingIds.clear();
   }
 
   readOnline(libro: ILibro): void {
@@ -355,7 +533,7 @@ export class BooksComponent implements OnInit {
     });
 
     this.showToast(`Abriendo lector para "${libro.libr_titulo}"`);
-    window.open(libro.libr_urlFile, '_blank');
+    this.router.navigate(['/books', libro.libr_codigo, 'read']);
   }
 
   downloadBook(libro: ILibro): void {

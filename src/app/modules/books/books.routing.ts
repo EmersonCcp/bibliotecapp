@@ -7,6 +7,11 @@ const routes: Routes = [
     component: BooksComponent,
   },
   {
+    path: ':id/read',
+    loadChildren: () =>
+      import('./pages/reader/reader.module').then((m) => m.ReaderModule),
+  },
+  {
     path: ':id/:mod',
     loadChildren: () =>
       import('./pages/guardar-book/guardar-book.module').then(

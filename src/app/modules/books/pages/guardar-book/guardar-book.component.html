@@ -452,6 +452,61 @@
           </p>
         </section>
 
+        <!-- Conversion Status -->
+        <section
+          *ngIf="mod === 'edit' && libro && libro.libr_formato === 'pdf'"
+          class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
+        >
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-md text-light-on-surface">
+              Versión EPUB
+            </h2>
+            <span
+              *ngIf="isConverting(libro)"
+              class="material-symbols-outlined text-title-lg text-light-primary animate-spin"
+              aria-hidden="true"
+              >progress_activity</span
+            >
+          </div>
+          <p
+            class="font-body text-body-sm"
+            [ngClass]="
+              libro.libr_conversion_estado === 'error' && !libro.libr_urlEpub
+                ? 'text-light-error'
+                : 'text-light-on-surface-variant'
+            "
+          >
+            {{ conversionLabel }}
+          </p>
+          <p
+            *ngIf="
+              libro.libr_conversion_estado === 'error' &&
+              libro.libr_conversion_error
+            "
+            class="font-body text-body-sm text-light-on-surface-variant"
+          >
+            {{ libro.libr_conversion_error }}
+          </p>
+          <button
+            *ngIf="canConvert"
+            type="button"
+            (click)="convertToEpub()"
+            [disabled]="converting"
+            class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 disabled:pointer-events-none transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+              >auto_awesome</span
+            >
+            <span class="font-label text-label-md">{{
+              converting
+                ? 'Encolando...'
+                : libro.libr_conversion_estado === 'error'
+                  ? 'Reintentar conversión'
+                  : 'Convertir a EPUB'
+            }}</span>
+          </button>
+        </section>
+
         <!-- Live Catalog Card Preview -->
         <section
           class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md"

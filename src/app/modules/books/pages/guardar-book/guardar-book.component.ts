@@ -14,6 +14,7 @@ import {
   ICategoria,
   ILibro,
 } from 'src/shared/interfaces/libro.interface';
+import { BibliotecaService } from 'src/shared/services/biblioteca.service';
 import { LibroService } from 'src/shared/services/libro.service';
 import { UploadService } from 'src/shared/services/upload.service';
 
@@ -44,6 +45,8 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
   private paramSub?: Subscription;
   private valueSub?: Subscription;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private conversionPollTimer: ReturnType<typeof setInterval> | null = null;
+  converting = false;
 
   form: FormGroup;
   mod: FormMode = 'create';
@@ -86,6 +89,7 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
     private activateRoute: ActivatedRoute,
     private librosService: LibroService,
     private uploadService: UploadService,
+    private bibliotecaService: BibliotecaService,
   ) {
     this.form = this.fb.group({
       libr_titulo: ['', [Validators.required]],
@@ -137,6 +141,9 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
           if (this.mod === 'view') {
             this.form.disable();
           }
+          if (this.isConverting(this.libro)) {
+            this.startConversionPolling();
+          }
         },
         error: (error) => {
           this.showToast(
@@ -152,6 +159,111 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
     this.valueSub?.unsubscribe();
     if (this.toastTimer) {
       clearTimeout(this.toastTimer);
+    }
+    this.stopConversionPolling();
+  }
+
+  isConverting(libro: ILibro | null | undefined): boolean {
+    return (
+      libro?.libr_conversion_estado === 'pendiente' ||
+      libro?.libr_conversion_estado === 'procesando'
+    );
+  }
+
+  get conversionLabel(): string {
+    if (!this.libro) return '';
+    if (this.libro.libr_urlEpub) return 'Versión EPUB disponible';
+    if (this.libro.libr_formato !== 'pdf') return '';
+    switch (this.libro.libr_conversion_estado) {
+      case 'pendiente':
+        return 'Conversión a EPUB en cola';
+      case 'procesando':
+        return 'Convirtiendo a EPUB...';
+      case 'error':
+        return 'Conversión a EPUB fallida';
+      case 'listo':
+        return 'Versión EPUB disponible';
+      default:
+        return 'Sin versión EPUB';
+    }
+  }
+
+  get canConvert(): boolean {
+    return (
+      !!this.libro &&
+      this.mod === 'edit' &&
+      this.libro.libr_formato === 'pdf' &&
+      !this.libro.libr_urlEpub &&
+      !this.isConverting(this.libro)
+    );
+  }
+
+  convertToEpub(): void {
+    if (!this.libro?.libr_codigo || this.converting) return;
+    this.converting = true;
+    this.librosService.convertirLibro(this.libro.libr_codigo).subscribe({
+      next: (res) => {
+        this.converting = false;
+        this.applyConversionStatus(res.data);
+        this.showToast('Conversión a EPUB encolada');
+        if (this.isConverting(this.libro)) {
+          this.startConversionPolling();
+        }
+      },
+      error: (error) => {
+        this.converting = false;
+        this.showToast(
+          error?.error?.error?.message ?? 'No se pudo encolar la conversión',
+        );
+      },
+    });
+  }
+
+  private applyConversionStatus(status: {
+    libr_conversion_estado: string;
+    libr_conversion_error: string | null;
+    libr_convertido_en: string | null;
+    libr_urlEpub: string | null;
+  }): void {
+    if (!this.libro) return;
+    this.libro = {
+      ...this.libro,
+      libr_conversion_estado:
+        status.libr_conversion_estado as ILibro['libr_conversion_estado'],
+      libr_conversion_error: status.libr_conversion_error,
+      libr_convertido_en: status.libr_convertido_en,
+      libr_urlEpub: status.libr_urlEpub,
+    };
+  }
+
+  private startConversionPolling(): void {
+    this.stopConversionPolling();
+    if (!this.id) return;
+    this.conversionPollTimer = setInterval(() => {
+      this.librosService.getConversionStatus(this.id).subscribe({
+        next: (res) => {
+          this.applyConversionStatus(res.data);
+          const estado = res.data.libr_conversion_estado;
+          if (estado === 'listo') {
+            this.stopConversionPolling();
+            this.showToast('El EPUB está listo para leer');
+          } else if (estado === 'error') {
+            this.stopConversionPolling();
+            this.showToast(
+              res.data.libr_conversion_error ??
+                'La conversión a EPUB falló',
+            );
+          }
+        },
+        error: () => undefined,
+      });
+    }, 4000);
+  }
+
+  private stopConversionPolling(): void {
+    if (this.conversionPollTimer) {
+      clearInterval(this.conversionPollTimer);
+      this.conversionPollTimer = null;
     }
   }
 
@@ -223,6 +335,10 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
     } catch {
       // Storage not available; organization state is best-effort.
     }
+
+    this.bibliotecaService
+      .saveOrganizacion(id, this.selectedFavorite, this.selectedLists)
+      .subscribe({ error: () => undefined });
   }
 
   updatePreview(): void {

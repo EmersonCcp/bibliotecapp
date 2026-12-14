@@ -1,5 +1,22 @@
 # Bibliotecapp
 
+Frontend Angular 16 del catálogo y lector de libros. La documentación completa del flujo de lectura, variables de entorno, almacenamiento y worker de conversión está en `../bibliotecapp-server/README.md`.
+
+## Rutas principales
+
+- `/books`: catálogo con filtros, favoritos/listas (persistidos en backend si hay sesión) y estados de conversión.
+- `/auth`: login.
+- `/books/:id/edit` y `/books/0/edit`: formulario de libro con subida de archivos/portada y estado de conversión EPUB.
+- `/books/:id/read`: lector; usa `epub.js` si hay EPUB (temas, TOC, búsqueda, progreso CFI, marcadores y anotaciones con CFI) o `pdf.js` para PDFs (paginado, zoom y progreso local).
+
+## Tests
+
+```bash
+ng test --watch=false --browsers=ChromeHeadless
+```
+
+## Angular CLI
+
 This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 16.0.0.
 
 ## Development server

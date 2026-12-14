@@ -16,12 +16,26 @@ export interface ILibro {
   libr_descripcion?: string | null;
   libr_urlImagen: string;
   libr_urlFile: string;
+  libr_formato?: 'pdf' | 'epub';
+  libr_urlEpub?: string | null;
   libr_cat_codigo?: number | null;
   categoria?: ICategoria | null;
   autores?: IAutor[];
   libr_estado?: boolean;
   libr_cantidad_vistas?: number;
+  libr_conversion_estado?: 'none' | 'pendiente' | 'procesando' | 'listo' | 'error';
+  libr_conversion_error?: string | null;
+  libr_convertido_en?: string | null;
+  libr_conversion_intentos?: number;
   selected?: any;
+}
+
+export interface ConversionStatus {
+  libr_codigo: number;
+  libr_conversion_estado: string;
+  libr_conversion_error: string | null;
+  libr_convertido_en: string | null;
+  libr_urlEpub: string | null;
 }
 
 export interface LibroPayload {
@@ -29,6 +43,8 @@ export interface LibroPayload {
   libr_descripcion?: string | null;
   libr_urlImagen: string;
   libr_urlFile: string;
+  libr_formato?: 'pdf' | 'epub';
+  libr_urlEpub?: string | null;
   libr_cat_codigo: number;
   autores: number[];
   libr_estado?: boolean;
