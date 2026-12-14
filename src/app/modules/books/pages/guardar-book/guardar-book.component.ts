@@ -1,10 +1,7 @@
-import { Location } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Book } from 'src/shared/interfaces/book.interface';
-import { AlertService } from 'src/shared/services/alert.service';
-import { BookService } from 'src/shared/services/book.service';
+import { Subscription } from 'rxjs';
 
 import {
   authors,
@@ -12,122 +9,461 @@ import {
 } from '../../../../../shared/tips-select/types-select';
 import { ILibro } from 'src/shared/interfaces/libro.interface';
 import { LibroService } from 'src/shared/services/libro.service';
+import { UploadService } from 'src/shared/services/upload.service';
+
+type FormMode = 'create' | 'edit' | 'view';
+
+interface BookUserState {
+  favorite: boolean;
+  reading: boolean;
+  downloaded: boolean;
+  lists: string[];
+}
 
 @Component({
   selector: 'app-guardar-book',
   templateUrl: './guardar-book.component.html',
   styleUrls: ['./guardar-book.component.css'],
 })
-export class GuardarBookComponent implements OnInit {
-  form: FormGroup
-  mod = 'edit';
+export class GuardarBookComponent implements OnInit, OnDestroy {
+  private readonly stateKey = 'biblioteca_user_state';
+  private paramSub?: Subscription;
+  private valueSub?: Subscription;
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  form: FormGroup;
+  mod: FormMode = 'create';
   authors = authors;
   categories = categories;
   id = 0;
-
+  libroCount = 0;
   libro!: ILibro;
+  saving = false;
+
+  @ViewChild('bookFileInput') bookFileInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('coverFileInput') coverFileInput?: ElementRef<HTMLInputElement>;
+
+  readonly maxBookFileMb = 100;
+  readonly maxCoverFileMb = 10;
+  bookUploading = false;
+  coverUploading = false;
+  bookFileName = '';
+  bookFileMeta = '';
+  coverFileName = '';
+
+  preview = {
+    titulo: '',
+    autor: '',
+    categoria: '',
+    coverUrl: '',
+    favorite: false,
+  };
+
+  selectedFavorite = false;
+  selectedLists: string[] = [];
+  readonly listOptions = ['Quiero leer', 'Estudio semanal'];
+
+  toastMessage = '';
+  toastVisible = false;
 
   constructor(
     private fb: FormBuilder,
-    private bookService: BookService,
     private router: Router,
     private activateRoute: ActivatedRoute,
-    private location: Location,
-    private alertService: AlertService,
-    private librosService: LibroService
+    private librosService: LibroService,
+    private uploadService: UploadService,
   ) {
     this.form = this.fb.group({
       libr_titulo: ['', [Validators.required]],
-      libr_autor: [null],
-      libr_descripcion: [null],
+      libr_autor: ['', [Validators.required]],
+      libr_descripcion: [''],
       libr_urlImagen: ['', Validators.required],
       libr_urlFile: ['', Validators.required],
       libr_categoria: ['', Validators.required],
-      libr_estado: [true]
-    })
+      libr_estado: [true],
+    });
 
     this.categories.sort((a, b) =>
-      a.localeCompare(b, 'es', { sensitivity: 'base' })
+      a.localeCompare(b, 'es', { sensitivity: 'base' }),
     );
     this.authors.sort((a, b) =>
-      a.localeCompare(b, 'es', { sensitivity: 'base' })
+      a.localeCompare(b, 'es', { sensitivity: 'base' }),
     );
   }
 
   ngOnInit(): void {
-    this.activateRoute.params.subscribe((param) => {
-      if (param['mod'] == 'view') {
-        this.form.disable();
-        this.mod == 'view';
-      }
-      if (param['id']) {
-        let id = param['id'];
-        this.id = param['id'] !== '0' ? Number(param['id']) : 0;
+    this.loadCount();
 
-        this.librosService.findOne(this.id).subscribe({
-          next: (res) => {
-            this.libro = res.data;
-            this.form.patchValue(res.data);
-          },
-          error: (error) => {
-            this.alertService.successOrError(
-              'Ocurrió un Error!',
-              error?.error?.error?.message ?? 'No se pudo cargar el libro',
-              'error'
-            );
-          },
-        });
-        
+    this.valueSub = this.form.valueChanges.subscribe(() => this.updatePreview());
+
+    this.paramSub = this.activateRoute.params.subscribe((param) => {
+      const modParam = param['mod'];
+      this.id = param['id'] && param['id'] !== '0' ? Number(param['id']) : 0;
+
+      if (this.id === 0) {
+        this.mod = 'create';
+        this.updatePreview();
+        return;
       }
+
+      this.mod = modParam === 'view' ? 'view' : 'edit';
+
+      this.librosService.findOne(this.id).subscribe({
+        next: (res) => {
+          this.libro = res.data;
+          this.form.patchValue(res.data);
+          this.bookFileName = this.fileNameFromUrl(res.data.libr_urlFile);
+          this.bookFileMeta = this.fileMetaFromUrl(res.data.libr_urlFile);
+          this.coverFileName = this.fileNameFromUrl(res.data.libr_urlImagen);
+          this.loadUserState(this.id);
+          this.updatePreview();
+          if (this.mod === 'view') {
+            this.form.disable();
+          }
+        },
+        error: (error) => {
+          this.showToast(
+            error?.error?.error?.message ?? 'No se pudo cargar el libro',
+          );
+        },
+      });
     });
   }
 
-  onSubmit(): void {
-    if (this.form.valid) {
-      this.alertService.loader();
-      const newLibro: ILibro = this.form.value;
-      
-      if (this.id !== 0) {
-        this.librosService.update(this.id, newLibro).subscribe({
-          next: () => {
-            this.alertService.successOrError(
-              'Operación Exitosa!',
-              'Libro guardado',
-              'success'
-            );
-            this.router.navigateByUrl('books');
-          },
-          error: (error) => {
-            this.alertService.successOrError(
-              'Ocurrió un Error!',
-              error?.error?.error?.message ?? 'No se pudo guardar el libro',
-              'error'
-            );
-          },
-        });
-      } else {
-        this.librosService.create(newLibro).subscribe({
-          next: () => {
-            this.alertService.successOrError(
-              'Operación Exitosa!',
-              'Libro guardado',
-              'success'
-            );
-            this.router.navigateByUrl('books');
-          },
-          error: (error) => {
-            this.alertService.successOrError(
-              'Ocurrió un Error!',
-              error?.error?.error?.message ?? 'No se pudo guardar el libro',
-              'error'
-            );
-          },
-        });
-      }
+  ngOnDestroy(): void {
+    this.paramSub?.unsubscribe();
+    this.valueSub?.unsubscribe();
+    if (this.toastTimer) {
+      clearTimeout(this.toastTimer);
     }
   }
 
-  goToBack() {
-    this.location.back();
+  private loadCount(): void {
+    this.librosService.findAll().subscribe({
+      next: (res) => {
+        this.libroCount = res.data.length;
+      },
+      error: () => undefined,
+    });
+  }
+
+  private loadUserState(id: number): void {
+    try {
+      const raw = localStorage.getItem(this.stateKey);
+      const all: Record<number, BookUserState> = raw ? JSON.parse(raw) : {};
+      const state = all[id];
+      this.selectedFavorite = state?.favorite ?? false;
+      this.selectedLists = state?.lists ?? [];
+    } catch {
+      this.selectedFavorite = false;
+      this.selectedLists = [];
+    }
+  }
+
+  private persistUserState(id: number | undefined): void {
+    if (!id) return;
+    try {
+      const raw = localStorage.getItem(this.stateKey);
+      const all: Record<number, BookUserState> = raw ? JSON.parse(raw) : {};
+      const previous: BookUserState = all[id] ?? {
+        favorite: false,
+        reading: false,
+        downloaded: false,
+        lists: [],
+      };
+      all[id] = {
+        ...previous,
+        favorite: this.selectedFavorite,
+        lists: this.selectedLists,
+      };
+      localStorage.setItem(this.stateKey, JSON.stringify(all));
+    } catch {
+      // Storage not available; organization state is best-effort.
+    }
+  }
+
+  updatePreview(): void {
+    const value = this.form.getRawValue();
+    this.preview = {
+      titulo: (value.libr_titulo ?? '').trim() || 'Título del nuevo libro',
+      autor: (value.libr_autor ?? '').trim() || 'Nombre del autor',
+      categoria: value.libr_categoria || 'Sin categoría',
+      coverUrl: (value.libr_urlImagen ?? '').trim(),
+      favorite: this.selectedFavorite,
+    };
+  }
+
+  get pageTitle(): string {
+    if (this.mod === 'view') return 'Detalle del libro';
+    if (this.mod === 'edit') return 'Editar libro';
+    return 'Cargar nuevo libro';
+  }
+
+  get pageDescription(): string {
+    if (this.mod === 'view') {
+      return 'Revisa la ficha bibliográfica y el archivo asociado a esta obra de tu colección.';
+    }
+    if (this.mod === 'edit') {
+      return 'Actualiza los datos bibliográficos del libro, su enlace de archivo o portada y su categoría.';
+    }
+    return 'Añade un archivo PDF o EPUB a tu colección personal, completa su ficha bibliográfica y asígnalo a una categoría.';
+  }
+
+  get submitLabel(): string {
+    return this.mod === 'edit' ? 'Guardar cambios' : 'Guardar en biblioteca';
+  }
+
+  get fileUrl(): string {
+    return (this.form.get('libr_urlFile')?.value ?? '').trim();
+  }
+
+  get fileName(): string {
+    return this.bookFileName || this.fileNameFromUrl(this.fileUrl);
+  }
+
+  get fileMeta(): string {
+    return this.bookFileMeta || this.fileMetaFromUrl(this.fileUrl);
+  }
+
+  private fileNameFromUrl(url: string | undefined | null): string {
+    if (!url) return '';
+    try {
+      const clean = url.split('?')[0].split('#')[0];
+      const name = clean.substring(clean.lastIndexOf('/') + 1);
+      return decodeURIComponent(name) || url;
+    } catch {
+      return url;
+    }
+  }
+
+  private fileMetaFromUrl(url: string | undefined | null): string {
+    if (!url) return '';
+    const lower = url.toLowerCase();
+    if (lower.includes('.epub')) return 'EPUB · enlace externo';
+    if (lower.includes('.pdf')) return 'PDF · enlace externo';
+    if (lower.match(/\.(jpg|jpeg|png|webp)(\?|#|$)/)) return 'Imagen · enlace externo';
+    return 'Archivo · enlace externo';
+  }
+
+  private extensionOf(name: string): string {
+    const clean = name.split('?')[0];
+    const index = clean.lastIndexOf('.');
+    return index >= 0 ? clean.substring(index + 1).toLowerCase() : '';
+  }
+
+  private fileFormatLabel(name: string, mimeType: string): string {
+    const ext = this.extensionOf(name);
+    if (ext) return ext.toUpperCase();
+    if (mimeType === 'application/pdf') return 'PDF';
+    if (mimeType === 'application/epub+zip') return 'EPUB';
+    if (mimeType.startsWith('image/')) return mimeType.split('/')[1].toUpperCase();
+    return 'ARCHIVO';
+  }
+
+  private formatSize(bytes: number): string {
+    const mb = bytes / (1024 * 1024);
+    if (mb >= 1) return `${mb.toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  onBookFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      this.uploadBookFile(file, input);
+    }
+  }
+
+  onBookDrop(event: DragEvent): void {
+    event.preventDefault();
+    if (this.mod === 'view' || this.bookUploading) return;
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      this.uploadBookFile(file);
+    }
+  }
+
+  onBookDragOver(event: DragEvent): void {
+    event.preventDefault();
+  }
+
+  private uploadBookFile(file: File, input?: HTMLInputElement): void {
+    if (this.mod === 'view' || this.bookUploading) return;
+
+    const ext = this.extensionOf(file.name);
+    if (!['pdf', 'epub'].includes(ext)) {
+      this.showToast('El archivo debe ser PDF o EPUB');
+      if (input) input.value = '';
+      return;
+    }
+    if (file.size > this.maxBookFileMb * 1024 * 1024) {
+      this.showToast(`El archivo supera los ${this.maxBookFileMb} MB`);
+      if (input) input.value = '';
+      return;
+    }
+
+    this.bookUploading = true;
+    this.uploadService.upload(file, 'books').subscribe({
+      next: (res) => {
+        this.form.get('libr_urlFile')?.setValue(res.data.url);
+        this.bookFileName = res.data.fileName;
+        this.bookFileMeta = `${this.fileFormatLabel(res.data.fileName, res.data.mimeType)} · ${this.formatSize(res.data.size)}`;
+        this.bookUploading = false;
+        this.showToast('Archivo subido correctamente');
+      },
+      error: (error) => {
+        this.bookUploading = false;
+        if (input) input.value = '';
+        this.showToast(
+          error?.error?.error?.message ?? 'No se pudo subir el archivo',
+        );
+      },
+    });
+  }
+
+  onCoverSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploadCoverFile(file, input);
+  }
+
+  private uploadCoverFile(file: File, input?: HTMLInputElement): void {
+    if (this.mod === 'view' || this.coverUploading) return;
+
+    const ext = this.extensionOf(file.name);
+    if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+      this.showToast('La portada debe ser JPG, PNG o WebP');
+      if (input) input.value = '';
+      return;
+    }
+    if (file.size > this.maxCoverFileMb * 1024 * 1024) {
+      this.showToast(`La portada supera los ${this.maxCoverFileMb} MB`);
+      if (input) input.value = '';
+      return;
+    }
+
+    this.coverUploading = true;
+    this.uploadService.upload(file, 'covers').subscribe({
+      next: (res) => {
+        this.form.get('libr_urlImagen')?.setValue(res.data.url);
+        this.coverFileName = res.data.fileName;
+        this.coverUploading = false;
+        this.showToast('Portada subida correctamente');
+      },
+      error: (error) => {
+        this.coverUploading = false;
+        if (input) input.value = '';
+        this.showToast(
+          error?.error?.error?.message ?? 'No se pudo subir la portada',
+        );
+      },
+    });
+  }
+
+  removeBookFile(): void {
+    if (this.mod === 'view') return;
+    this.form.get('libr_urlFile')?.setValue('');
+    this.bookFileName = '';
+    this.bookFileMeta = '';
+    if (this.bookFileInput) {
+      this.bookFileInput.nativeElement.value = '';
+    }
+  }
+
+  removeCoverImage(): void {
+    if (this.mod === 'view') return;
+    this.form.get('libr_urlImagen')?.setValue('');
+    this.coverFileName = '';
+    if (this.coverFileInput) {
+      this.coverFileInput.nativeElement.value = '';
+    }
+  }
+
+  isInvalid(controlName: string): boolean {
+    const control = this.form.get(controlName);
+    return !!control && control.invalid && (control.touched || control.dirty);
+  }
+
+  toggleFavoriteChip(): void {
+    this.selectedFavorite = !this.selectedFavorite;
+    this.updatePreview();
+  }
+
+  isListSelected(listName: string): boolean {
+    return this.selectedLists.includes(listName);
+  }
+
+  toggleListChip(listName: string): void {
+    if (this.selectedLists.includes(listName)) {
+      this.selectedLists = this.selectedLists.filter(
+        (item) => item !== listName,
+      );
+    } else {
+      this.selectedLists = [...this.selectedLists, listName];
+    }
+  }
+
+  fillStyle(favorite: boolean): string {
+    return favorite ? "'FILL' 1" : "'FILL' 0";
+  }
+
+  onSubmit(): void {
+    if (this.mod === 'view' || this.saving || this.bookUploading || this.coverUploading) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.showToast('Completa los campos obligatorios');
+      return;
+    }
+
+    this.saving = true;
+    const payload: ILibro = this.form.getRawValue();
+
+    if (this.id !== 0) {
+      this.librosService.update(this.id, payload).subscribe({
+        next: (res) => {
+          this.saving = false;
+          this.persistUserState(res.data.libr_codigo);
+          this.showToast(`"${res.data.libr_titulo}" actualizado correctamente`);
+          setTimeout(() => this.router.navigateByUrl('books'), 700);
+        },
+        error: (error) => {
+          this.saving = false;
+          this.showToast(
+            error?.error?.error?.message ?? 'No se pudo guardar el libro',
+          );
+        },
+      });
+    } else {
+      this.librosService.create(payload).subscribe({
+        next: (res) => {
+          this.saving = false;
+          this.persistUserState(res.data.libr_codigo);
+          this.showToast(`"${res.data.libr_titulo}" guardado en tu biblioteca`);
+          setTimeout(() => this.router.navigateByUrl('books'), 700);
+        },
+        error: (error) => {
+          this.saving = false;
+          this.showToast(
+            error?.error?.error?.message ?? 'No se pudo guardar el libro',
+          );
+        },
+      });
+    }
+  }
+
+  goToBack(): void {
+    this.router.navigateByUrl('books');
+  }
+
+  showToast(message: string): void {
+    this.toastMessage = message;
+    this.toastVisible = true;
+    if (this.toastTimer) {
+      clearTimeout(this.toastTimer);
+    }
+    this.toastTimer = setTimeout(() => {
+      this.toastVisible = false;
+    }, 2600);
   }
 }

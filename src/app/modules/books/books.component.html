@@ -4,7 +4,7 @@
     class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant"
   >
     <div
-      class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+      class="max-w-7xl mx-auto px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md"
     >
       <!-- Brand & Total Count -->
       <div class="flex items-center gap-gutter-md">
@@ -192,7 +192,7 @@
 
   <!-- Main Content Shell -->
   <div
-    class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col lg:flex-row gap-gutter-xl"
+    class="flex-1 max-w-7xl w-full mx-auto px-gutter-md py-gutter-lg flex flex-col lg:flex-row gap-gutter-md"
   >
     <!-- Left Collapsible Category Sidebar -->
     <aside class="w-full lg:w-60 shrink-0">
@@ -251,7 +251,7 @@
     </aside>
 
     <!-- Main Catalog Column -->
-    <main class="flex-1 min-w-0 flex flex-col gap-gutter-lg">
+    <main class="flex-1 min-w-0 flex flex-col gap-gutter-md">
       <!-- Section Header & Quick Filter Chips -->
       <div
         class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant"
@@ -317,7 +317,7 @@
       <!-- Loading State -->
       <div
         *ngIf="loading"
-        class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-section text-center"
+        class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg text-center"
       >
         <p class="font-body text-body-md text-light-on-surface-variant">
           Cargando catálogo...
@@ -327,12 +327,12 @@
       <!-- 5-Column Book Grid -->
       <div
         *ngIf="!loading && pagedLibros.length > 0"
-        class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-gutter-lg items-stretch"
+        class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-gutter-md items-stretch"
       >
         <article
           *ngFor="let libro of pagedLibros"
           (click)="openDrawer(libro)"
-          class="group rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md hover:border-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+          class="group rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-3 flex flex-col justify-between gap-3 hover:border-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
         >
           <div class="flex flex-col gap-gutter-sm">
             <div
@@ -435,7 +435,7 @@
       <!-- Empty State -->
       <div
         *ngIf="!loading && pagedLibros.length === 0"
-        class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-section text-center flex flex-col items-center gap-gutter-md"
+        class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-md"
       >
         <span
           class="material-symbols-outlined text-display-lg text-light-on-surface-variant"
@@ -454,7 +454,7 @@
         <button
           type="button"
           (click)="resetFilters()"
-          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
         >
           <span class="font-label text-label-lg">Mostrar todos los libros</span>
         </button>
@@ -522,7 +522,7 @@
       class="relative z-10 h-full w-full max-w-md bg-light-surface-container-lowest text-light-on-surface border-l border-light-outline-variant shadow-xl flex flex-col"
     >
       <header
-        class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-light-outline-variant bg-light-surface-container-low"
+        class="flex items-center justify-between px-gutter-md py-gutter-sm border-b border-light-outline-variant bg-light-surface-container-low"
       >
         <span class="font-label text-label-lg text-light-on-surface-variant"
           >Ficha del libro</span
@@ -539,7 +539,7 @@
         </button>
       </header>
 
-      <div class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-lg">
+      <div class="flex-1 overflow-y-auto p-gutter-md flex flex-col gap-gutter-md">
         <div class="flex gap-gutter-md items-start">
           <img
             *ngIf="selectedLibro.libr_urlImagen"
@@ -668,12 +668,12 @@
       </div>
 
       <footer
-        class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low"
+        class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm border-t border-light-outline-variant bg-light-surface-container-low"
       >
         <button
           type="button"
           (click)="readOnline(selectedLibro)"
-          class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
+          class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
         >
           <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
             >menu_book</span
@@ -683,7 +683,7 @@
         <button
           type="button"
           (click)="downloadBook(selectedLibro)"
-          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
         >
           <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
             >download</span
@@ -699,7 +699,7 @@
     *ngIf="toastVisible"
     role="status"
     aria-live="polite"
-    class="fixed bottom-6 right-6 z-50 flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-light-inverse-surface text-light-inverse-on-surface shadow-lg"
+    class="fixed bottom-6 right-6 z-50 flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-inverse-surface text-light-inverse-on-surface shadow-lg"
   >
     <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
       >check_circle</span

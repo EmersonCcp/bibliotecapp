@@ -27,22 +27,22 @@ export const authors: string[] = [
 
 export const categories: string[] = [
   'Amor',
+  'Biblia General',
   'Canon Bíblico',
   'Catecismo',
   'Concilios',
   'Conversiones',
-  'Eucaristia',
+  'Curso',
+  'Eucaristía',
+  'Fe y Razón',
   'Historia de la Iglesia',
   'Jesucristo',
   'Justificación',
-  'Resurrección',
   'María',
   'Misa',
   'Padres de la Iglesia',
+  'Protestantismo',
+  'Resurrección',
   'Sola Escritura',
   'Temas Variados',
-  'Bíblia General',
-  'Protestantismo',
-  'Curso',
-  'Fe y Razon'
 ];

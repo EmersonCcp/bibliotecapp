@@ -1,65 +1,524 @@
-<div>
-  <div class="p-10 mx-auto mt-10 bg-orange-400 rounded-lg shadow-md ">
-    <h2 class="mb-6 text-2xl font-bold text-white">Agregar Libro</h2>
-    <form [formGroup]="form" class="space-y-4">
-      <!-- Título -->
-      <div>
-        <label for="title" class="block mb-2 font-medium text-white">Título</label>
-        <input type="text" id="title" formControlName="libr_titulo" placeholder="Título del libro"
-          class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+<div class="min-h-screen flex flex-col bg-light-surface pb-12">
+  <!-- Contextual Task Flow Header -->
+  <header
+    class="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant"
+  >
+    <div
+      class="max-w-5xl mx-auto px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md"
+    >
+      <div class="flex items-center gap-gutter-md">
+        <button
+          type="button"
+          (click)="goToBack()"
+          class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container hover:border-light-primary transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+            >arrow_back</span
+          >
+          <span class="font-label text-label-md">Volver al catálogo</span>
+        </button>
+
+        <div
+          class="hidden sm:flex items-center gap-gutter-sm pl-gutter-sm border-l border-light-outline-variant"
+        >
+          <div
+            class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+              >menu_book</span
+            >
+          </div>
+          <span class="font-title text-title-md text-light-on-surface"
+            >Mi Biblioteca</span
+          >
+        </div>
       </div>
 
+      <span
+        class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+      >
+        {{ libroCount }} libros registrados
+      </span>
+    </div>
+  </header>
 
+  <!-- Main Form + Live Preview -->
+  <main
+    class="flex-1 max-w-5xl w-full mx-auto px-gutter-md py-gutter-lg flex flex-col gap-gutter-md"
+  >
+    <!-- Page Title -->
+    <div
+      class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-outline-variant"
+    >
+      <h1 class="font-headline text-headline-lg text-light-on-surface text-balance">
+        {{ pageTitle }}
+      </h1>
+      <p
+        class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-prose"
+      >
+        {{ pageDescription }}
+      </p>
+    </div>
 
-      <!-- Descripción -->
-      <div>
-        <label for="description" class="block mb-2 font-medium text-white">Descripción</label>
-        <textarea id="description" formControlName="libr_descripcion" placeholder="Descripción del libro" rows="4"
-          class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+    <form
+      [formGroup]="form"
+      (ngSubmit)="onSubmit()"
+      class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-start"
+    >
+      <!-- Left / Main Form Column (2 cols) -->
+      <div class="lg:col-span-2 flex flex-col gap-gutter-md">
+        <!-- Section 1: Book File -->
+        <section
+          class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md"
+        >
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-lg text-light-on-surface">
+              Archivo del libro
+            </h2>
+            <span class="font-label text-label-md text-light-primary"
+              >Obligatorio</span
+            >
+          </div>
+
+          <label
+            for="book-file-input"
+            (dragover)="onBookDragOver($event)"
+            (drop)="onBookDrop($event)"
+            [class.pointer-events-none]="mod === 'view' || bookUploading"
+            [class.opacity-60]="mod === 'view' || bookUploading"
+            class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low hover:bg-light-surface-container hover:border-light-primary p-gutter-md flex flex-col items-center justify-center text-center gap-gutter-sm cursor-pointer transition-colors duration-state-change ease-state-change"
+          >
+            <div
+              class="w-12 h-12 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary flex items-center justify-center"
+            >
+              <span
+                class="material-symbols-outlined text-headline-md"
+                [class.animate-spin]="bookUploading"
+                aria-hidden="true"
+                >{{ bookUploading ? 'progress_activity' : 'upload_file' }}</span
+              >
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-light-on-surface">
+                {{
+                  bookUploading
+                    ? 'Subiendo archivo...'
+                    : mod === 'view'
+                      ? 'Archivo del libro'
+                      : 'Arrastra tu archivo aquí o haz clic para seleccionarlo'
+                }}
+              </span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">
+                Formatos admitidos: PDF, EPUB · Tamaño máximo
+                {{ maxBookFileMb }} MB
+              </span>
+            </div>
+            <input
+              #bookFileInput
+              id="book-file-input"
+              type="file"
+              accept=".pdf,.epub,application/pdf,application/epub+zip"
+              class="sr-only"
+              [disabled]="mod === 'view' || bookUploading"
+              (change)="onBookFileSelected($event)"
+            />
+          </label>
+          <p
+            *ngIf="isInvalid('libr_urlFile')"
+            class="font-body text-body-sm text-light-error"
+          >
+            Subí un archivo PDF o EPUB.
+          </p>
+
+          <!-- Selected File Feedback -->
+          <div
+            *ngIf="fileUrl"
+            class="rounded bg-light-secondary-container/50 border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md"
+          >
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span
+                class="material-symbols-outlined text-title-lg text-light-secondary shrink-0"
+                aria-hidden="true"
+                >description</span
+              >
+              <div class="flex flex-col min-w-0">
+                <span
+                  class="font-label text-label-md text-light-on-surface truncate"
+                  >{{ fileName }}</span
+                >
+                <span
+                  class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums"
+                  >{{ fileMeta }}</span
+                >
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <a
+                [href]="fileUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Abrir archivo en nueva pestaña"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-primary transition-colors duration-state-change ease-state-change"
+              >
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+                  >open_in_new</span
+                >
+              </a>
+              <button
+                *ngIf="mod !== 'view'"
+                type="button"
+                aria-label="Quitar archivo seleccionado"
+                (click)="removeBookFile()"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error transition-colors duration-state-change ease-state-change"
+              >
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+                  >close</span
+                >
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Bibliographic Metadata -->
+        <section
+          class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md"
+        >
+          <h2 class="font-title text-title-lg text-light-on-surface">
+            Datos bibliográficos
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div class="sm:col-span-2 flex flex-col gap-gutter-xs">
+              <label
+                for="input-title"
+                class="font-label text-label-md text-light-on-surface"
+              >
+                Título del libro <span class="text-light-primary">*</span>
+              </label>
+              <input
+                id="input-title"
+                type="text"
+                formControlName="libr_titulo"
+                placeholder="Ej. Tratado de la Verdadera Devoción"
+                class="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-0 focus:outline-none"
+                [class.border-light-error]="isInvalid('libr_titulo')"
+              />
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="input-author"
+                class="font-label text-label-md text-light-on-surface"
+              >
+                Autor <span class="text-light-primary">*</span>
+              </label>
+              <input
+                id="input-author"
+                type="text"
+                formControlName="libr_autor"
+                list="authors-list"
+                placeholder="Ej. San Luis María Grignion de Montfort"
+                class="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-0 focus:outline-none"
+                [class.border-light-error]="isInvalid('libr_autor')"
+              />
+              <datalist id="authors-list">
+                <option *ngFor="let author of authors" [value]="author"></option>
+              </datalist>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label
+                for="input-category"
+                class="font-label text-label-md text-light-on-surface"
+              >
+                Categoría <span class="text-light-primary">*</span>
+              </label>
+              <select
+                id="input-category"
+                formControlName="libr_categoria"
+                class="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-0 focus:outline-none"
+                [class.border-light-error]="isInvalid('libr_categoria')"
+              >
+                <option value="" disabled>Selecciona una categoría</option>
+                <option *ngFor="let category of categories" [value]="category">
+                  {{ category }}
+                </option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2 flex flex-col gap-gutter-xs">
+              <label
+                for="input-synopsis"
+                class="font-label text-label-md text-light-on-surface"
+              >
+                Sinopsis
+              </label>
+              <textarea
+                id="input-synopsis"
+                rows="4"
+                formControlName="libr_descripcion"
+                placeholder="Describe brevemente el tema central, el contexto histórico o tus notas de estudio sobre esta obra..."
+                class="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-0 focus:outline-none"
+              ></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Organization & Lists -->
+        <section
+          class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md"
+        >
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-title text-title-lg text-light-on-surface">
+              Organización inicial
+            </h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Opcional: marca si deseas añadir este libro directamente a tus
+              colecciones personales.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-gutter-sm">
+            <button
+              type="button"
+              [disabled]="mod === 'view'"
+              [attr.aria-pressed]="selectedFavorite"
+              (click)="toggleFavoriteChip()"
+              [ngClass]="
+                selectedFavorite
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container'
+              "
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change disabled:opacity-60"
+            >
+              <span
+                class="material-symbols-outlined text-body-lg"
+                [style.font-variation-settings]="fillStyle(selectedFavorite)"
+                aria-hidden="true"
+                >{{ selectedFavorite ? 'bookmark' : 'bookmark_border' }}</span
+              >
+              <span class="font-label text-label-md">Favoritos</span>
+            </button>
+
+            <button
+              *ngFor="let listName of listOptions"
+              type="button"
+              [disabled]="mod === 'view'"
+              [attr.aria-pressed]="isListSelected(listName)"
+              (click)="toggleListChip(listName)"
+              [ngClass]="
+                isListSelected(listName)
+                  ? 'bg-light-secondary-container text-light-on-secondary-container'
+                  : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container'
+              "
+              class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full transition-colors duration-state-change ease-state-change disabled:opacity-60"
+            >
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">{{
+                listName === 'Quiero leer' ? 'playlist_add' : 'school'
+              }}</span>
+              <span class="font-label text-label-md">{{ listName }}</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Form Footer Actions -->
+        <div class="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-sm">
+          <button
+            type="button"
+            (click)="goToBack()"
+            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+          >
+            <span class="font-label text-label-lg">{{
+              mod === 'view' ? 'Volver al catálogo' : 'Cancelar'
+            }}</span>
+          </button>
+
+          <button
+            *ngIf="mod !== 'view'"
+            type="submit"
+            [disabled]="form.invalid || saving || bookUploading || coverUploading"
+            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary disabled:opacity-50 disabled:pointer-events-none"
+          >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">{{
+              mod === 'edit' ? 'save' : 'library_add'
+            }}</span>
+            <span class="font-label text-label-lg">{{
+              saving ? 'Guardando...' : submitLabel
+            }}</span>
+          </button>
+        </div>
       </div>
 
-      <!-- URL de la imagen -->
-      <div>
-        <label for="urlImage" class="block mb-2 font-medium text-white">URL de la Imagen</label>
-        <input type="text" id="urlImage" formControlName="libr_urlImagen" placeholder="URL de la imagen"
-          class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-      </div>
+      <!-- Right Column: Cover URL + Live Catalog Preview -->
+      <aside class="flex flex-col gap-gutter-md">
+        <!-- Cover Image -->
+        <section
+          class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md"
+        >
+          <h2 class="font-title text-title-md text-light-on-surface">
+            Imagen de portada
+          </h2>
+          <div class="flex flex-col gap-gutter-xs">
+            <label
+              for="cover-file-input"
+              [class.pointer-events-none]="mod === 'view' || coverUploading"
+              [class.opacity-60]="mod === 'view' || coverUploading"
+              class="inline-flex items-center justify-center gap-gutter-sm w-full px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container hover:border-light-primary cursor-pointer transition-colors duration-state-change ease-state-change"
+            >
+              <span
+                class="material-symbols-outlined text-title-lg"
+                [class.animate-spin]="coverUploading"
+                aria-hidden="true"
+                >{{
+                  coverUploading ? 'progress_activity' : 'add_photo_alternate'
+                }}</span
+              >
+              <span class="font-label text-label-md">
+                {{
+                  coverUploading
+                    ? 'Subiendo portada...'
+                    : coverFileName
+                      ? 'Cambiar portada'
+                      : 'Subir portada (JPG o PNG)'
+                }}
+              </span>
+              <input
+                #coverFileInput
+                id="cover-file-input"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                class="sr-only"
+                [disabled]="mod === 'view' || coverUploading"
+                (change)="onCoverSelected($event)"
+              />
+            </label>
 
-      <!-- URL de la archivo -->
-      <div>
-        <label for="urlImage" class="block mb-2 font-medium text-white">URL del archivo</label>
-        <input type="text" id="urlImage" formControlName="libr_urlFile" placeholder="URL del archivo"
-          class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-      </div>
+            <div
+              *ngIf="coverFileName"
+              class="rounded bg-light-secondary-container/50 border border-light-outline-variant px-gutter-sm py-gutter-xs flex items-center justify-between gap-gutter-sm"
+            >
+              <span
+                class="font-label text-label-md text-light-on-surface truncate"
+                >{{ coverFileName }}</span
+              >
+              <button
+                *ngIf="mod !== 'view'"
+                type="button"
+                aria-label="Quitar portada"
+                (click)="removeCoverImage()"
+                class="inline-flex items-center justify-center w-7 h-7 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error transition-colors duration-state-change ease-state-change shrink-0"
+              >
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+                  >close</span
+                >
+              </button>
+            </div>
+            <p
+              *ngIf="isInvalid('libr_urlImagen')"
+              class="font-body text-body-sm text-light-error"
+            >
+              Subí una imagen de portada.
+            </p>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            Recomendado: formato vertical 2:3. Tamaño máximo
+            {{ maxCoverFileMb }} MB.
+          </p>
+        </section>
 
-      <!-- Autor -->
-      <div>
-        <label for="author" class="block mb-2 font-medium text-white">Autor</label>
-        <select id="author" formControlName="libr_autor"
-          class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-          <option value="" disabled selected>Selecciona un autor</option>
-          <option *ngFor="let author of authors" [value]="author">{{ author }}</option>
-        </select>
-      </div>
+        <!-- Live Catalog Card Preview -->
+        <section
+          class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md"
+        >
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-md text-light-on-surface-variant"
+              >Vista previa en catálogo</span
+            >
+            <span
+              class="px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md truncate max-w-[50%]"
+              >{{ preview.categoria }}</span
+            >
+          </div>
 
-      <!-- Categoría -->
-      <div>
-        <label for="category" class="block mb-2 font-medium text-white">Categoría</label>
-        <select id="category" formControlName="libr_categoria"
-          class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-          <option value="" disabled selected>Selecciona una categoría</option>
-          <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
-        </select>
-      </div>
-
-
-      <!-- Botón de envío -->
-      <div class="flex justify-end gap-3">
-        <app-button (buttonClick)="goToBack()" [title]="'Atras'"></app-button>
-        <app-button [disabled]="form.invalid" *ngIf="mod == 'edit'" (buttonClick)="onSubmit()"
-          [title]="'Guardar Libro'"></app-button>
-      </div>
+          <article
+            class="w-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-md"
+          >
+            <div class="flex flex-col gap-gutter-sm">
+              <div
+                class="aspect-[2/3] w-full rounded bg-light-surface-container overflow-hidden flex items-center justify-center relative"
+              >
+                <img
+                  *ngIf="preview.coverUrl"
+                  [src]="preview.coverUrl"
+                  alt="Vista previa de portada"
+                  class="w-full h-full object-cover"
+                />
+                <div
+                  *ngIf="!preview.coverUrl"
+                  class="flex flex-col items-center justify-center gap-gutter-xs p-gutter-md text-center text-light-on-surface-variant"
+                >
+                  <span
+                    class="material-symbols-outlined text-display-lg"
+                    aria-hidden="true"
+                    >auto_stories</span
+                  >
+                  <span class="font-body text-body-sm">Portada del libro</span>
+                </div>
+              </div>
+              <header class="flex flex-col gap-gutter-xs">
+                <h3
+                  class="font-title text-title-md text-light-on-surface line-clamp-2 text-balance"
+                >
+                  {{ preview.titulo }}
+                </h3>
+                <p
+                  class="font-body text-body-sm text-light-on-surface-variant line-clamp-1"
+                >
+                  {{ preview.autor }}
+                </p>
+              </header>
+            </div>
+            <footer
+              class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant"
+            >
+              <span class="inline-flex items-center gap-gutter-xs text-light-primary">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true"
+                  >visibility</span
+                >
+                <span class="font-label text-label-md">Ver ficha</span>
+              </span>
+              <span
+                class="inline-flex items-center justify-center w-8 h-8 rounded-full"
+                [ngClass]="
+                  preview.favorite
+                    ? 'text-light-primary'
+                    : 'text-light-on-surface-variant'
+                "
+              >
+                <span
+                  class="material-symbols-outlined text-title-lg"
+                  [style.font-variation-settings]="fillStyle(preview.favorite)"
+                  aria-hidden="true"
+                  >{{ preview.favorite ? 'bookmark' : 'bookmark_border' }}</span
+                >
+              </span>
+            </footer>
+          </article>
+        </section>
+      </aside>
     </form>
-  </div>
+  </main>
 
+  <!-- Feedback Toast -->
+  <div
+    *ngIf="toastVisible"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-6 right-6 z-50 flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-inverse-surface text-light-inverse-on-surface shadow-lg"
+  >
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+      >check_circle</span
+    >
+    <span class="font-label text-label-md">{{ toastMessage }}</span>
+  </div>
 </div>
