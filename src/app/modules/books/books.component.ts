@@ -114,10 +114,21 @@ export class BooksComponent implements OnInit {
     });
   }
 
+  autorNames(libro: ILibro): string {
+    return (
+      (libro.autores ?? []).map((autor) => autor.aut_nombre).join(', ') ||
+      'Autor desconocido'
+    );
+  }
+
+  categoriaName(libro: ILibro): string {
+    return libro.categoria?.cat_nombre || 'Sin categoría';
+  }
+
   private buildCategories(libros: ILibro[]): CategoryCount[] {
     const counts = new Map<string, number>();
     libros.forEach((libro) => {
-      const name = libro.libr_categoria || 'Sin categoría';
+      const name = this.categoriaName(libro);
       counts.set(name, (counts.get(name) ?? 0) + 1);
     });
     const sorted = Array.from(counts.entries())
@@ -134,7 +145,7 @@ export class BooksComponent implements OnInit {
       if (this.activeNavTab === 'listas' && state.lists.length === 0) return false;
       if (
         this.activeCategory !== 'Todas' &&
-        libro.libr_categoria !== this.activeCategory
+        this.categoriaName(libro) !== this.activeCategory
       ) {
         return false;
       }
@@ -143,8 +154,14 @@ export class BooksComponent implements OnInit {
         return false;
       }
       if (q) {
-        return [libro.libr_titulo, libro.libr_autor, libro.libr_categoria].some(
-          (value) => (value ?? '').toLowerCase().includes(q),
+        const searchable = [
+          libro.libr_titulo,
+          libro.libr_descripcion,
+          this.categoriaName(libro),
+          this.autorNames(libro),
+        ];
+        return searchable.some((value) =>
+          (value ?? '').toLowerCase().includes(q),
         );
       }
       return true;
@@ -315,13 +332,19 @@ export class BooksComponent implements OnInit {
       return;
     }
 
-    const { selected, ...payload } = libro;
-    const updated: ILibro = {
-      ...payload,
+    const payload = {
+      libr_titulo: libro.libr_titulo,
+      libr_descripcion: libro.libr_descripcion,
+      libr_urlImagen: libro.libr_urlImagen,
+      libr_urlFile: libro.libr_urlFile,
+      libr_cat_codigo:
+        libro.libr_cat_codigo ?? libro.categoria?.cat_codigo ?? 0,
+      autores: (libro.autores ?? []).map((autor) => autor.aut_codigo),
+      libr_estado: libro.libr_estado,
       libr_cantidad_vistas: (libro.libr_cantidad_vistas ?? 0) + 1,
     };
 
-    this.librosService.update(libro.libr_codigo!, updated).subscribe({
+    this.librosService.update(libro.libr_codigo!, payload).subscribe({
       next: (res) => {
         this.replaceLibro(res.data);
         const state = this.stateFor(libro.libr_codigo);

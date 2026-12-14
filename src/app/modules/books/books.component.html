@@ -365,7 +365,7 @@
               <p
                 class="font-body text-body-sm text-light-on-surface-variant line-clamp-1"
               >
-                {{ libro.libr_autor || 'Autor desconocido' }}
+                {{ autorNames(libro) }}
               </p>
             </header>
           </div>
@@ -558,7 +558,7 @@
           <div class="flex flex-col gap-gutter-xs min-w-0">
             <span
               class="inline-flex self-start px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md"
-              >{{ selectedLibro.libr_categoria || 'Sin categoría' }}</span
+              >{{ categoriaName(selectedLibro) }}</span
             >
             <h2
               id="drawer-book-title"
@@ -567,7 +567,7 @@
               {{ selectedLibro.libr_titulo }}
             </h2>
             <p class="font-body text-body-md text-light-on-surface-variant">
-              {{ selectedLibro.libr_autor || 'Autor desconocido' }}
+              {{ autorNames(selectedLibro) }}
             </p>
             <p
               class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums pt-gutter-xs"

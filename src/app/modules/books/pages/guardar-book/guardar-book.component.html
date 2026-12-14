@@ -207,27 +207,6 @@
 
             <div class="flex flex-col gap-gutter-xs">
               <label
-                for="input-author"
-                class="font-label text-label-md text-light-on-surface"
-              >
-                Autor <span class="text-light-primary">*</span>
-              </label>
-              <input
-                id="input-author"
-                type="text"
-                formControlName="libr_autor"
-                list="authors-list"
-                placeholder="Ej. San Luis María Grignion de Montfort"
-                class="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-0 focus:outline-none"
-                [class.border-light-error]="isInvalid('libr_autor')"
-              />
-              <datalist id="authors-list">
-                <option *ngFor="let author of authors" [value]="author"></option>
-              </datalist>
-            </div>
-
-            <div class="flex flex-col gap-gutter-xs">
-              <label
                 for="input-category"
                 class="font-label text-label-md text-light-on-surface"
               >
@@ -235,15 +214,62 @@
               </label>
               <select
                 id="input-category"
-                formControlName="libr_categoria"
+                formControlName="libr_cat_codigo"
                 class="w-full rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-0 focus:outline-none"
-                [class.border-light-error]="isInvalid('libr_categoria')"
+                [class.border-light-error]="isInvalid('libr_cat_codigo')"
               >
-                <option value="" disabled>Selecciona una categoría</option>
-                <option *ngFor="let category of categories" [value]="category">
-                  {{ category }}
+                <option [ngValue]="null" disabled>Selecciona una categoría</option>
+                <option
+                  *ngFor="let categoria of categorias"
+                  [ngValue]="categoria.cat_codigo"
+                >
+                  {{ categoria.cat_nombre }}
                 </option>
               </select>
+              <p
+                *ngIf="isInvalid('libr_cat_codigo')"
+                class="font-body text-body-sm text-light-error"
+              >
+                Seleccioná una categoría.
+              </p>
+            </div>
+
+            <div class="sm:col-span-2 flex flex-col gap-gutter-xs">
+              <label class="font-label text-label-md text-light-on-surface">
+                Autores <span class="text-light-primary">*</span>
+              </label>
+              <div
+                class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm max-h-44 overflow-y-auto flex flex-wrap gap-gutter-xs"
+                [class.border-light-error]="isInvalid('autores')"
+              >
+                <button
+                  *ngFor="let autor of autores"
+                  type="button"
+                  [disabled]="mod === 'view'"
+                  [attr.aria-pressed]="isAutorSelected(autor.aut_codigo)"
+                  (click)="toggleAutor(autor.aut_codigo)"
+                  [ngClass]="
+                    isAutorSelected(autor.aut_codigo)
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container'
+                  "
+                  class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-md transition-colors duration-state-change ease-state-change disabled:opacity-60"
+                >
+                  <span
+                    *ngIf="isAutorSelected(autor.aut_codigo)"
+                    class="material-symbols-outlined text-body-lg"
+                    aria-hidden="true"
+                    >check</span
+                  >
+                  {{ autor.aut_nombre }}
+                </button>
+              </div>
+              <p
+                *ngIf="isInvalid('autores')"
+                class="font-body text-body-sm text-light-error"
+              >
+                Seleccioná al menos un autor.
+              </p>
             </div>
 
             <div class="sm:col-span-2 flex flex-col gap-gutter-xs">

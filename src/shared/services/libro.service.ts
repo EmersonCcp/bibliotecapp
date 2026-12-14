@@ -3,7 +3,12 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
 import { environment } from 'src/environments/environment';
-import { ILibro } from '../interfaces/libro.interface';
+import {
+  IAutor,
+  ICategoria,
+  ILibro,
+  LibroPayload,
+} from '../interfaces/libro.interface';
 import {
   ApiListResponse,
   ApiResponse,
@@ -28,13 +33,25 @@ export class LibroService {
     return headers;
   }
 
-  create(createPrestadorDto: any): Observable<ApiResponse<ILibro>> {
-    const headers = this.createHeaders();
-    return this.http.post<ApiResponse<ILibro>>(
-      `${this.baseUrl}`,
-      createPrestadorDto,
-      { headers }
+  findCategorias(): Observable<ApiListResponse<ICategoria>> {
+    return this.http.get<ApiListResponse<ICategoria>>(
+      `${environment.apiURL}/categorias`,
+      { headers: this.createHeaders() }
     );
+  }
+
+  findAutores(): Observable<ApiListResponse<IAutor>> {
+    return this.http.get<ApiListResponse<IAutor>>(
+      `${environment.apiURL}/autores`,
+      { headers: this.createHeaders() }
+    );
+  }
+
+  create(payload: LibroPayload): Observable<ApiResponse<ILibro>> {
+    const headers = this.createHeaders();
+    return this.http.post<ApiResponse<ILibro>>(`${this.baseUrl}`, payload, {
+      headers,
+    });
   }
 
   findWithFilters(
@@ -70,14 +87,11 @@ export class LibroService {
     });
   }
 
-  update(
-    id: number,
-    updatePrestadorDto: any
-  ): Observable<ApiResponse<ILibro>> {
+  update(id: number, payload: Partial<LibroPayload>): Observable<ApiResponse<ILibro>> {
     const headers = this.createHeaders();
     return this.http.put<ApiResponse<ILibro>>(
       `${this.baseUrl}/${id}`,
-      updatePrestadorDto,
+      payload,
       { headers }
     );
   }

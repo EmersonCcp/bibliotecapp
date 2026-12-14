@@ -1,17 +1,31 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import {
-  authors,
-  categories,
-} from '../../../../../shared/tips-select/types-select';
-import { ILibro } from 'src/shared/interfaces/libro.interface';
+  IAutor,
+  ICategoria,
+  ILibro,
+} from 'src/shared/interfaces/libro.interface';
 import { LibroService } from 'src/shared/services/libro.service';
 import { UploadService } from 'src/shared/services/upload.service';
 
 type FormMode = 'create' | 'edit' | 'view';
+
+function requireAtLeastOneAuthor(
+  control: AbstractControl,
+): ValidationErrors | null {
+  return Array.isArray(control.value) && control.value.length > 0
+    ? null
+    : { required: true };
+}
 
 interface BookUserState {
   favorite: boolean;
@@ -33,8 +47,8 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
 
   form: FormGroup;
   mod: FormMode = 'create';
-  authors = authors;
-  categories = categories;
+  categorias: ICategoria[] = [];
+  autores: IAutor[] = [];
   id = 0;
   libroCount = 0;
   libro!: ILibro;
@@ -75,24 +89,18 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
   ) {
     this.form = this.fb.group({
       libr_titulo: ['', [Validators.required]],
-      libr_autor: ['', [Validators.required]],
       libr_descripcion: [''],
       libr_urlImagen: ['', Validators.required],
       libr_urlFile: ['', Validators.required],
-      libr_categoria: ['', Validators.required],
+      libr_cat_codigo: [null as number | null, Validators.required],
+      autores: [[] as number[], [requireAtLeastOneAuthor]],
       libr_estado: [true],
     });
-
-    this.categories.sort((a, b) =>
-      a.localeCompare(b, 'es', { sensitivity: 'base' }),
-    );
-    this.authors.sort((a, b) =>
-      a.localeCompare(b, 'es', { sensitivity: 'base' }),
-    );
   }
 
   ngOnInit(): void {
     this.loadCount();
+    this.loadCatalog();
 
     this.valueSub = this.form.valueChanges.subscribe(() => this.updatePreview());
 
@@ -111,7 +119,16 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
       this.librosService.findOne(this.id).subscribe({
         next: (res) => {
           this.libro = res.data;
-          this.form.patchValue(res.data);
+          this.form.patchValue({
+            libr_titulo: res.data.libr_titulo,
+            libr_descripcion: res.data.libr_descripcion ?? '',
+            libr_urlImagen: res.data.libr_urlImagen,
+            libr_urlFile: res.data.libr_urlFile,
+            libr_cat_codigo:
+              res.data.libr_cat_codigo ?? res.data.categoria?.cat_codigo ?? null,
+            autores: (res.data.autores ?? []).map((autor) => autor.aut_codigo),
+            libr_estado: res.data.libr_estado ?? true,
+          });
           this.bookFileName = this.fileNameFromUrl(res.data.libr_urlFile);
           this.bookFileMeta = this.fileMetaFromUrl(res.data.libr_urlFile);
           this.coverFileName = this.fileNameFromUrl(res.data.libr_urlImagen);
@@ -144,6 +161,32 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
         this.libroCount = res.data.length;
       },
       error: () => undefined,
+    });
+  }
+
+  private loadCatalog(): void {
+    this.librosService.findCategorias().subscribe({
+      next: (res) => {
+        this.categorias = res.data;
+        this.updatePreview();
+      },
+      error: (error) => {
+        this.showToast(
+          error?.error?.error?.message ?? 'No se pudieron cargar las categorías',
+        );
+      },
+    });
+
+    this.librosService.findAutores().subscribe({
+      next: (res) => {
+        this.autores = res.data;
+        this.updatePreview();
+      },
+      error: (error) => {
+        this.showToast(
+          error?.error?.error?.message ?? 'No se pudieron cargar los autores',
+        );
+      },
     });
   }
 
@@ -184,13 +227,38 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
 
   updatePreview(): void {
     const value = this.form.getRawValue();
+    const categoria = this.categorias.find(
+      (cat) => cat.cat_codigo === Number(value.libr_cat_codigo),
+    );
+    const selectedIds: number[] = value.autores ?? [];
+    const autoresNombre = this.autores
+      .filter((autor) => selectedIds.includes(autor.aut_codigo))
+      .map((autor) => autor.aut_nombre)
+      .join(', ');
+
     this.preview = {
       titulo: (value.libr_titulo ?? '').trim() || 'Título del nuevo libro',
-      autor: (value.libr_autor ?? '').trim() || 'Nombre del autor',
-      categoria: value.libr_categoria || 'Sin categoría',
+      autor: autoresNombre || 'Nombre del autor',
+      categoria: categoria?.cat_nombre || 'Sin categoría',
       coverUrl: (value.libr_urlImagen ?? '').trim(),
       favorite: this.selectedFavorite,
     };
+  }
+
+  isAutorSelected(autCodigo: number): boolean {
+    const selected: number[] = this.form.get('autores')?.value ?? [];
+    return selected.includes(autCodigo);
+  }
+
+  toggleAutor(autCodigo: number): void {
+    if (this.mod === 'view') return;
+    const control = this.form.get('autores');
+    const selected: number[] = [...(control?.value ?? [])];
+    const next = selected.includes(autCodigo)
+      ? selected.filter((id) => id !== autCodigo)
+      : [...selected, autCodigo];
+    control?.setValue(next);
+    control?.markAsTouched();
   }
 
   get pageTitle(): string {
@@ -417,7 +485,16 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
     }
 
     this.saving = true;
-    const payload: ILibro = this.form.getRawValue();
+    const raw = this.form.getRawValue();
+    const payload = {
+      libr_titulo: raw.libr_titulo,
+      libr_descripcion: raw.libr_descripcion,
+      libr_urlImagen: raw.libr_urlImagen,
+      libr_urlFile: raw.libr_urlFile,
+      libr_cat_codigo: raw.libr_cat_codigo,
+      autores: raw.autores as number[],
+      libr_estado: raw.libr_estado,
+    };
 
     if (this.id !== 0) {
       this.librosService.update(this.id, payload).subscribe({
