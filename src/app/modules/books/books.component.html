@@ -745,7 +745,7 @@
       </div>
 
       <footer
-        class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm border-t border-light-outline-variant bg-light-surface-container-low"
+        class="flex flex-wrap items-center gap-gutter-sm px-gutter-md py-gutter-sm border-t border-light-outline-variant bg-light-surface-container-low"
       >
         <button
           type="button"
@@ -756,6 +756,18 @@
             >menu_book</span
           >
           <span class="font-label text-label-lg">Leer en línea</span>
+        </button>
+        <button
+          *ngIf="hasPdf(selectedLibro)"
+          type="button"
+          (click)="readOnline(selectedLibro, 'pdf')"
+          title="Ver PDF original"
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true"
+            >picture_as_pdf</span
+          >
+          <span class="font-label text-label-lg">Ver PDF</span>
         </button>
         <button
           type="button"

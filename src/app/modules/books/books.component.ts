@@ -519,7 +519,14 @@ export class BooksComponent implements OnInit, OnDestroy {
     this.conversionPollingIds.clear();
   }
 
-  readOnline(libro: ILibro): void {
+  hasPdf(libro: ILibro): boolean {
+    if (libro.libr_formato === 'pdf' && libro.libr_urlFile) return true;
+    return (
+      !!libro.libr_urlFile && !/\.epub([?#]|$)/i.test(libro.libr_urlFile)
+    );
+  }
+
+  readOnline(libro: ILibro, format?: 'epub' | 'pdf'): void {
     if (!libro.libr_urlFile) {
       this.showToast('Este libro no tiene archivo disponible');
       return;
@@ -547,8 +554,15 @@ export class BooksComponent implements OnInit, OnDestroy {
       error: () => undefined,
     });
 
-    this.showToast(`Abriendo lector para "${libro.libr_titulo}"`);
-    this.router.navigate(['/books', libro.libr_codigo, 'read']);
+    this.showToast(
+      format === 'pdf'
+        ? `Abriendo PDF de "${libro.libr_titulo}"`
+        : `Abriendo lector para "${libro.libr_titulo}"`,
+    );
+    this.router.navigate(
+      ['/books', libro.libr_codigo, 'read'],
+      format ? { queryParams: { format } } : undefined,
+    );
   }
 
   downloadBook(libro: ILibro): void {

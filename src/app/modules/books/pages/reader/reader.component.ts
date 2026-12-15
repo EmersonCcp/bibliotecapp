@@ -47,6 +47,7 @@ interface PendingSelection {
   texto: string;
   color: AnnotationColor;
   nota: string;
+  contentsWindow?: Window;
 }
 
 const THEMES: ReaderTheme[] = ['light', 'sepia', 'dark'];
@@ -75,6 +76,7 @@ export class BookReaderComponent implements OnInit, OnDestroy {
   errorMessage = '';
   readerMode: ReaderMode | null = null;
   availableModes: ReaderMode[] = [];
+  requestedFormat: ReaderMode | null = null;
 
   private pdfDoc: any = null;
   private pdfRenderTask: any = null;
@@ -131,6 +133,8 @@ export class BookReaderComponent implements OnInit, OnDestroy {
       return;
     }
     this.id = paramId;
+    const requested = this.route.snapshot.queryParamMap?.get('format');
+    this.requestedFormat = requested === 'pdf' ? 'pdf' : null;
     this.loadLibro();
   }
 
@@ -204,7 +208,16 @@ export class BookReaderComponent implements OnInit, OnDestroy {
           return;
         }
 
-        this.readerMode = this.availableModes.includes('epub') ? 'epub' : 'pdf';
+        if (
+          this.requestedFormat === 'pdf' &&
+          this.availableModes.includes('pdf')
+        ) {
+          this.readerMode = 'pdf';
+        } else {
+          this.readerMode = this.availableModes.includes('epub')
+            ? 'epub'
+            : 'pdf';
+        }
         const mode = this.readerMode;
         setTimeout(() => {
           if (mode === 'epub') {
@@ -248,7 +261,9 @@ export class BookReaderComponent implements OnInit, OnDestroy {
     if (!this.availableModes.includes(mode)) return;
 
     this.panel = null;
+    const selectionWindow = this.pendingSelection?.contentsWindow;
     this.pendingSelection = null;
+    this.clearSelectionInWindow(selectionWindow);
     this.searchResults = [];
     this.searchDone = false;
     this.searching = false;
@@ -481,7 +496,10 @@ export class BookReaderComponent implements OnInit, OnDestroy {
       },
     });
     rendition.themes.default({
-      '::selection': { background: 'rgba(94, 12, 29, 0.15)' },
+      '::selection': {
+        background: 'rgba(94, 12, 29, 0.28)',
+        color: 'inherit',
+      },
       body: {
         'line-height': '1.6',
         'overflow-wrap': 'break-word',
@@ -631,6 +649,15 @@ export class BookReaderComponent implements OnInit, OnDestroy {
     );
   }
 
+  private clearSelectionInWindow(win?: Window): void {
+    if (!win) return;
+    try {
+      win.getSelection()?.removeAllRanges();
+    } catch {
+      // iframe already destroyed
+    }
+  }
+
   private onSelected(cfiRange: string, contents: unknown): void {
     if (!this.loggedIn) {
       this.showToast('Iniciá sesión para guardar resaltados y notas');
@@ -638,22 +665,28 @@ export class BookReaderComponent implements OnInit, OnDestroy {
     }
 
     let texto = '';
+    let iframeWindow: Window | undefined;
     try {
-      const iframeWindow = (contents as { window?: Window }).window;
+      iframeWindow = (contents as { window?: Window }).window;
       const selection = iframeWindow?.getSelection();
       texto = selection?.toString() ?? '';
-      selection?.removeAllRanges();
     } catch {
       texto = '';
     }
 
-    if (!texto.trim()) return;
+    if (!texto.trim()) {
+      if (this.pendingSelection) {
+        this.pendingSelection = null;
+      }
+      return;
+    }
 
     this.pendingSelection = {
       cfiRange,
       texto: texto.trim(),
       color: 'yellow',
       nota: '',
+      contentsWindow: iframeWindow,
     };
   }
 
@@ -664,7 +697,9 @@ export class BookReaderComponent implements OnInit, OnDestroy {
   }
 
   cancelSelection(): void {
+    const sel = this.pendingSelection;
     this.pendingSelection = null;
+    this.clearSelectionInWindow(sel?.contentsWindow);
   }
 
   saveSelection(): void {
@@ -685,6 +720,7 @@ export class BookReaderComponent implements OnInit, OnDestroy {
           this.anotaciones = [...this.anotaciones, response.data];
           this.drawAnnotation(response.data);
           this.pendingSelection = null;
+          this.clearSelectionInWindow(sel.contentsWindow);
           this.showToast('Resaltado guardado');
         },
         error: (error) => {
