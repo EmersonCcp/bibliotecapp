@@ -37,6 +37,12 @@ export class ThemeService {
     this.apply(this.current === 'dark' ? 'light' : 'dark', true);
   }
 
+  set(theme: AppTheme): void {
+    if (theme !== this.current) {
+      this.apply(theme, true);
+    }
+  }
+
   private apply(theme: AppTheme, persist: boolean): void {
     this.current = theme;
     if (typeof document !== 'undefined') {

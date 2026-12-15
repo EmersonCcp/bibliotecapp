@@ -179,10 +179,13 @@ export class BookReaderComponent implements OnInit, OnDestroy {
 
   private loadPreferences(): void {
     try {
-      this.theme = this.themeService.isDark() ? 'dark' : 'light';
       const savedTheme = localStorage.getItem('reader_theme');
-      if (savedTheme === 'light' || savedTheme === 'sepia' || savedTheme === 'dark') {
-        this.theme = savedTheme;
+      if (this.themeService.isDark()) {
+        this.theme = 'dark';
+      } else if (savedTheme === 'sepia') {
+        this.theme = 'sepia';
+      } else {
+        this.theme = 'light';
       }
       const savedFont = Number(localStorage.getItem('reader_font_size'));
       if (savedFont >= MIN_FONT_SIZE && savedFont <= MAX_FONT_SIZE) {
@@ -867,6 +870,7 @@ export class BookReaderComponent implements OnInit, OnDestroy {
   cycleTheme(): void {
     const nextIndex = (THEMES.indexOf(this.theme) + 1) % THEMES.length;
     this.theme = THEMES[nextIndex];
+    this.themeService.set(this.theme === 'dark' ? 'dark' : 'light');
     try {
       localStorage.setItem('reader_theme', this.theme);
     } catch {
