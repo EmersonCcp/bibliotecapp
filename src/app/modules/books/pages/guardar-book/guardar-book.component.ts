@@ -16,6 +16,7 @@ import {
 } from 'src/shared/interfaces/libro.interface';
 import { BibliotecaService } from 'src/shared/services/biblioteca.service';
 import { LibroService } from 'src/shared/services/libro.service';
+import { ThemeService } from 'src/shared/services/theme.service';
 import { UploadService } from 'src/shared/services/upload.service';
 
 type FormMode = 'create' | 'edit' | 'view';
@@ -90,6 +91,7 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
     private librosService: LibroService,
     private uploadService: UploadService,
     private bibliotecaService: BibliotecaService,
+    public readonly themeService: ThemeService,
   ) {
     this.form = this.fb.group({
       libr_titulo: ['', [Validators.required]],
@@ -161,6 +163,10 @@ export class GuardarBookComponent implements OnInit, OnDestroy {
       clearTimeout(this.toastTimer);
     }
     this.stopConversionPolling();
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggle();
   }
 
   isConverting(libro: ILibro | null | undefined): boolean {

@@ -1,16 +1,59 @@
-<form [formGroup]="form" class="max-w-md p-5 mx-auto bg-orange-300 rounded-md shadow-md">
-  <div class="p-1 mb-3 text-2xl text-center text-white bg-orange-500">Ingresa tus datos</div>
-  <div class="mb-5">
-    <label for="email" class="block mb-2 text-sm font-medium text-white">Correo Electrónico</label>
-    <input formControlName="email" type="email" id="email"
-      class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg  block w-full p-2.5 "
-      placeholder="name@gmail.com" required />
+<div class="max-w-md mx-auto mb-3 flex justify-end">
+  <button
+    type="button"
+    (click)="toggleTheme()"
+    [attr.aria-label]="themeService.isDark() ? 'Activar modo claro' : 'Activar modo oscuro'"
+    [attr.title]="themeService.isDark() ? 'Modo claro' : 'Modo oscuro'"
+    class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+  >
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">{{
+      themeService.isDark() ? 'light_mode' : 'dark_mode'
+    }}</span>
+  </button>
+</div>
+
+<form
+  [formGroup]="form"
+  class="max-w-md p-5 mx-auto bg-orange-300 dark:bg-light-surface-container-low rounded-md shadow-md border border-transparent dark:border-light-outline-variant"
+>
+  <div
+    class="p-1 mb-3 text-2xl text-center text-white bg-orange-500 dark:bg-light-primary dark:text-light-on-primary"
+  >
+    Ingresa tus datos
   </div>
   <div class="mb-5">
-    <label for="password" class="block mb-2 text-sm font-medium text-white">Contraseña</label>
-    <input formControlName="password" type="password" id="password"
-      class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg  block w-full p-2.5 " required />
+    <label
+      for="email"
+      class="block mb-2 text-sm font-medium text-white dark:text-light-on-surface"
+      >Correo Electrónico</label
+    >
+    <input
+      formControlName="email"
+      type="email"
+      id="email"
+      class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-light-surface-container dark:text-light-on-surface dark:border-light-outline-variant"
+      placeholder="name@gmail.com"
+      required
+    />
+  </div>
+  <div class="mb-5">
+    <label
+      for="password"
+      class="block mb-2 text-sm font-medium text-white dark:text-light-on-surface"
+      >Contraseña</label
+    >
+    <input
+      formControlName="password"
+      type="password"
+      id="password"
+      class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-light-surface-container dark:text-light-on-surface dark:border-light-outline-variant"
+      required
+    />
   </div>
 
-  <app-button [disabled]="form.invalid" (buttonClick)="onSubmit()" [title]="'Ingresar'"></app-button>
+  <app-button
+    [disabled]="form.invalid"
+    (buttonClick)="onSubmit()"
+    [title]="'Ingresar'"
+  ></app-button>
 </form>

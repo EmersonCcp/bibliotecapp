@@ -138,6 +138,18 @@
           />
         </form>
 
+        <button
+          type="button"
+          (click)="toggleTheme()"
+          [attr.aria-label]="themeService.isDark() ? 'Activar modo claro' : 'Activar modo oscuro'"
+          [attr.title]="themeService.isDark() ? 'Modo claro' : 'Modo oscuro'"
+          class="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container hover:text-light-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">{{
+            themeService.isDark() ? 'light_mode' : 'dark_mode'
+          }}</span>
+        </button>
+
         <div class="relative shrink-0">
           <button
             type="button"

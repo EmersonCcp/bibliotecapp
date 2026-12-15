@@ -67,6 +67,17 @@
 
       <div class="flex items-center gap-gutter-xs shrink-0">
         <button
+          type="button"
+          (click)="toggleAppTheme()"
+          [attr.aria-label]="themeService.isDark() ? 'Activar modo claro' : 'Activar modo oscuro'"
+          [attr.title]="themeService.isDark() ? 'Modo claro' : 'Modo oscuro'"
+          class="w-9 h-9 rounded-full inline-flex items-center justify-center border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">{{
+            themeService.isDark() ? 'light_mode' : 'dark_mode'
+          }}</span>
+        </button>
+        <button
           *ngIf="readerMode === 'pdf'"
           type="button"
           (click)="zoomOut()"

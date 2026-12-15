@@ -8,6 +8,7 @@ import { AlertService } from 'src/shared/services/alert.service';
 import { AuthService } from 'src/shared/services/auth.service';
 import { BibliotecaService } from 'src/shared/services/biblioteca.service';
 import { LibroService } from 'src/shared/services/libro.service';
+import { ThemeService } from 'src/shared/services/theme.service';
 
 type NavTab = 'catalogo' | 'favoritos' | 'listas';
 type QuickFilter = 'all' | 'reading' | 'downloaded';
@@ -62,6 +63,7 @@ export class BooksComponent implements OnInit, OnDestroy {
     private alertService: AlertService,
     private librosService: LibroService,
     private bibliotecaService: BibliotecaService,
+    public readonly themeService: ThemeService,
   ) {
     const user = this.authService.desencriptarUsuario();
     this.admin = !!(user && user.usu_codigo);
@@ -617,6 +619,10 @@ export class BooksComponent implements OnInit, OnDestroy {
         },
       });
     });
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggle();
   }
 
   toggleProfileMenu(): void {

@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AlertService } from 'src/shared/services/alert.service';
 import { AuthService } from 'src/shared/services/auth.service';
+import { ThemeService } from 'src/shared/services/theme.service';
 
 @Component({
   selector: 'app-login',
@@ -16,7 +17,8 @@ export class LoginComponent implements OnInit {
     private fb: FormBuilder,
     private authService: AuthService,
     private alertService: AlertService,
-    private router: Router
+    private router: Router,
+    public readonly themeService: ThemeService
   ) {
     this.form = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -26,6 +28,10 @@ export class LoginComponent implements OnInit {
 
   ngOnInit() {
     // this.authService.signOut();
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggle();
   }
 
   onSubmit() {

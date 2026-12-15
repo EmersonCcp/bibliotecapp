@@ -19,6 +19,7 @@ import {
 import { AuthService } from 'src/shared/services/auth.service';
 import { LibroService } from 'src/shared/services/libro.service';
 import { ReaderService } from 'src/shared/services/reader.service';
+import { ThemeService } from 'src/shared/services/theme.service';
 
 type ReaderTheme = 'light' | 'sepia' | 'dark';
 type ReaderPanel = 'toc' | 'search' | 'notes' | null;
@@ -121,6 +122,7 @@ export class BookReaderComponent implements OnInit, OnDestroy {
     private librosService: LibroService,
     private readerService: ReaderService,
     private authService: AuthService,
+    public readonly themeService: ThemeService,
   ) {}
 
   ngOnInit(): void {
@@ -177,6 +179,7 @@ export class BookReaderComponent implements OnInit, OnDestroy {
 
   private loadPreferences(): void {
     try {
+      this.theme = this.themeService.isDark() ? 'dark' : 'light';
       const savedTheme = localStorage.getItem('reader_theme');
       if (savedTheme === 'light' || savedTheme === 'sepia' || savedTheme === 'dark') {
         this.theme = savedTheme;
@@ -848,6 +851,17 @@ export class BookReaderComponent implements OnInit, OnDestroy {
   goToSearchResult(result: SearchResult): void {
     this.rendition?.display(result.cfi).catch(() => undefined);
     this.panel = null;
+  }
+
+  toggleAppTheme(): void {
+    this.themeService.toggle();
+    this.theme = this.themeService.isDark() ? 'dark' : 'light';
+    try {
+      localStorage.setItem('reader_theme', this.theme);
+    } catch {
+      // ignore storage errors
+    }
+    this.rendition?.themes.select(this.theme);
   }
 
   cycleTheme(): void {
